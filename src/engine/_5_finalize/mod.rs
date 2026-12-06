@@ -14,3 +14,6 @@ mod _4_receipt;
 use _4_receipt as receipt;
 
 pub use receipt::{ensure_private_directory, inspect_job, write_bytes, write_json};
+
+mod _5_fund_flow;
+pub use _5_fund_flow::project_file as project_fund_flow;

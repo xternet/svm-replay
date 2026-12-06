@@ -6,6 +6,7 @@ pub(in super::super) fn execute(command: Command) -> Result<Value, Error> {
             crate::_11_session::run(options)
         }
         Command::Boundary { request } => boundary::project_file(&request),
+        Command::FundFlow { receipt, sha256 } => project_fund_flow(&receipt, &Digest::new(sha256)?),
         Command::Demo {
             example,
             bundle,
