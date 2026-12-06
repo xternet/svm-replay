@@ -13,7 +13,16 @@ impl AlchemySource {
             .map_err(|error| attribute_source_failure(error, &self.identity))
     }
     fn archive_inner(&self, query: &Value) -> Result<Value> {
-        let request = request(query)?;
+        let mut request = request(query)?;
+        if self.is_txlab() {
+            match query["kind"].as_str() {
+                Some("header") => request["params"][1]["rewards"] = json!(true),
+                Some("blocks") => {
+                    request["params"][2]["minContextSlot"] = request["params"][1].clone()
+                }
+                _ => {}
+            }
+        }
         let read = self.cached_discovery(
             json!({"kind":"archive","query":query}),
             || {

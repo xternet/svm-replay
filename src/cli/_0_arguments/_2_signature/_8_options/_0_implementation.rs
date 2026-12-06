@@ -6,8 +6,8 @@ pub(in super::super::super) struct Options {
     /// Transaction to replay; its history is downloaded once and cached.
     #[arg(long, value_name = "SIGNATURE", group = "replay_target", help_heading = help::REPLAY,
         long_help = "Transaction to replay; its history is downloaded once and cached.\n\n\
-                     The replay of the original is checked against what happened on chain. Needs an\n\
-                     Alchemy key: API_ALCHEMY, a .env file or --alchemy-key-file.")]
+                     The replay of the original is checked against what happened on chain. TxLab is\n\
+                     keyless by default. Set API_ALCHEMY or explicitly select alchemy to use it.")]
     pub tx: Option<String>,
     /// Execute after a transaction signature or at the next produced slot after a slot number.
     #[arg(long, value_name = "SIGNATURE|SLOT", group = "replay_target", help_heading = help::REPLAY,

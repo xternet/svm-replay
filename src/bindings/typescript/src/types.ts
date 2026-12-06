@@ -81,7 +81,7 @@ export interface SignatureOptions {
     /** Run these instead of the target; `append` runs them right after it. */
     tx:string; slotStart?:never; batch?:never; roundTrip?:never; replace?:BundleInput; append?:BundleInput; overrides?:Json[]|{path:string};
     collect?:"all"|JsonObject|{path:string}; fields?:Array<"status"|"logs"|"computeUnits"|"accountTransitions"|"trace">;
-    noCache?:boolean; alchemyKeyFile?:string; alchemyConfig?:string; signal?:AbortSignal; timeoutMs?:number; onProgress?: (event:ProgressEvent)=>void;
+    provider?:"txlab"|"alchemy"; noCache?:boolean; alchemyKeyFile?:string; alchemyConfig?:string; signal?:AbortSignal; timeoutMs?:number; onProgress?: (event:ProgressEvent)=>void;
     maxRequests?:number; maxDownloadBytes?:number; maxOutputBytes?:number;
     bankInputs?:string[]; source?:Source; runtimeRegistry?:Source;
 }

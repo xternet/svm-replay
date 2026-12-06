@@ -17,7 +17,7 @@ fn collect_all_and_json_validate_before_credentials_and_legacy_flags_reject() {
     for config in ["all", "{}", r#"{"calls":true}"#, r#"{"memory":true}"#] {
         failure(
             &["--tx", &"1".repeat(64), "--collect", config],
-            "SOURCE_CONFIGURATION",
+            "NOT_INSTALLED",
         );
     }
     failure(
@@ -41,7 +41,7 @@ fn early_errors_are_saved_without_inventing_execution_receipts() {
     let summary: Value = serde_json::from_slice(&result.stdout).unwrap();
     let saved = summary["savedTo"].as_str().expect("saved error path");
     let error: Value = serde_json::from_slice(&std::fs::read(saved).unwrap()).unwrap();
-    assert_eq!(error["error"]["code"], "SOURCE_CONFIGURATION");
+    assert_eq!(error["error"]["code"], "NOT_INSTALLED");
     assert_eq!(error["schema"], "svm-replay-cli-error/v1");
     assert!(error.get("receiptPath").is_none());
     let invalid = invoke(&["--tx", "../../escape", "--out", out.to_str().unwrap()]);
@@ -107,7 +107,7 @@ fn dotenv_loads_automatically_with_explicit_precedence() {
     std::fs::write(&file, "API_ALCHEMY=test-secret").unwrap();
     assert_eq!(run(Some(""), None), "SOURCE_CONFIGURATION");
     std::fs::write(&file, "OTHER=ignored").unwrap();
-    assert_eq!(run(None, None), "SOURCE_CONFIGURATION");
+    assert_eq!(run(None, None), "NOT_INSTALLED");
 }
 fn failure(args: &[&str], code: &str) -> Value {
     let output = invoke(args);
@@ -120,7 +120,16 @@ fn failure(args: &[&str], code: &str) -> Value {
 #[test]
 fn signature_admission_needs_no_network_or_manual_manifest() {
     let signature = "1".repeat(64);
-    failure(&["--tx", &signature], "SOURCE_CONFIGURATION");
+    failure(&["--tx", &signature], "NOT_INSTALLED");
+    failure(&["--tx", &signature, "--alchemy"], "SOURCE_CONFIGURATION");
+    failure(
+        &["--tx", &signature, "--provider", "txlab"],
+        "NOT_INSTALLED",
+    );
+    failure(
+        &["--tx", &signature, "--provider", "txlab", "--key", "unused"],
+        "SOURCE_CONFIGURATION",
+    );
     failure(
         &["--tx", &signature, "--fields", "bogus"],
         "INVALID_REQUEST",

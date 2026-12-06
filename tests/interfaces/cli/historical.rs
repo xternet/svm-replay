@@ -34,7 +34,7 @@ fn session_after_is_an_alternative_to_retained_inputs_and_needs_no_payload() {
     }
     error(
         invoke(directory.path(), &["session", "--after", "1"]),
-        "SOURCE_CONFIGURATION",
+        "NOT_INSTALLED",
     );
     assert_eq!(
         invoke(
@@ -95,7 +95,7 @@ fn historical_selectors_are_validated_before_payload_credentials_or_installation
 #[test]
 fn historical_provider_is_an_adapter_not_a_key_and_never_silently_falls_back() {
     let directory = tempfile::tempdir().unwrap();
-    for provider in ["txlab", "invalid_provider", ""] {
+    for provider in ["invalid_provider", ""] {
         let value = error(
             invoke(
                 directory.path(),

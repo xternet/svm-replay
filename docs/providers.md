@@ -56,12 +56,21 @@ source files or receipts.
 
 ### Native provider configuration
 
-Provider names select adapters, **not keys**. Only `alchemy` is implemented;
-there is no TxLab API or automatic alternate provider.
+Provider names select adapters, **not keys**. The signature and slot-start CLI
+select the keyless `txlab` adapter at `https://api.txlab.co/v1/history/query`
+when no Alchemy key or project override is configured. `--provider txlab`
+selects that endpoint explicitly and does not read or forward Alchemy
+credentials. The SDK's signature and slot-start calls use the same CLI default.
+A TxLab rate limit or unavailable input does not switch to a paid provider.
+
+TxLab v1 supplies archive evidence, not initialized Banks. It has a bounded
+produced-slot range and does not offer every direct Alchemy archive selector
+or legacy signature recovery path. Use a configured Alchemy provider when
+those capabilities are required.
 
 ```sh
 export API_ALCHEMY="YOUR_KEY"
-svm-replay --tx SIGNATURE --historical-provider alchemy
+svm-replay --tx SIGNATURE --alchemy # or --provider alchemy
 ```
 
 An optional `svm-replay.toml` in the current directory can name a provider and

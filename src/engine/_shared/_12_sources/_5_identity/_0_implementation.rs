@@ -26,7 +26,8 @@ pub(in super::super) fn validate_identity(identity: &Value) -> Result<()> {
     require(
         identity["kind"] == "captured-history"
             || identity["kind"] == "supplied-bank"
-            || identity["kind"] == "alchemy-historical",
+            || identity["kind"] == "alchemy-historical"
+            || identity["kind"] == "txlab-historical",
         "INVALID_SOURCE",
         "source kind",
     )?;

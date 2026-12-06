@@ -16,7 +16,7 @@ fn block_wire_cannot_be_mislabeled_as_transaction_endpoint() {
     let genesis_raw =
         serde_json::to_vec(&json!({"jsonrpc":"2.0","id":1,"result":genesis})).unwrap();
     let request = request_for_query(&query).unwrap();
-    assert!(record_from_response(&query, &request, &block, &genesis_raw).is_err());
+    assert!(record_from_response(&query, &request, &block, &genesis_raw, false).is_err());
 }
 
 #[test]
@@ -51,13 +51,13 @@ fn new_block_requests_include_freeze_rewards_and_old_captures_remain_valid() {
             let mut captured_request = request.clone();
             captured_request["params"][1]["rewards"] = json!(enabled);
             captured_request["params"][1]["maxSupportedTransactionVersion"] = json!(version);
-            record_from_response(&query, &captured_request, &raw, &genesis_raw).unwrap();
+            record_from_response(&query, &captured_request, &raw, &genesis_raw, false).unwrap();
         }
     }
     let mut unsupported = request.clone();
     unsupported["params"][1]["maxSupportedTransactionVersion"] = json!(2);
-    assert!(record_from_response(&query, &unsupported, &raw, &genesis_raw).is_err());
+    assert!(record_from_response(&query, &unsupported, &raw, &genesis_raw, false).is_err());
     let mut altered = request;
     altered["params"][1]["commitment"] = json!("processed");
-    assert!(record_from_response(&query, &altered, &raw, &genesis_raw).is_err());
+    assert!(record_from_response(&query, &altered, &raw, &genesis_raw, false).is_err());
 }

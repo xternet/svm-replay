@@ -58,7 +58,7 @@ pub trait RpcTransport: Send + Sync {
 pub(in super::super) struct HttpsTransport {
     pub(in super::super) client: reqwest::blocking::Client,
     pub(in super::super) endpoint: String,
-    pub(in super::super) credential: String,
+    pub(in super::super) credential: Option<String>,
 }
 
 impl HttpsTransport {
@@ -76,7 +76,7 @@ impl HttpsTransport {
         )?;
         Self::configured(
             format!("https://solana-mainnet.g.alchemy.com/v2/{credential}"),
-            credential,
+            Some(credential),
         )
     }
 
@@ -84,10 +84,14 @@ impl HttpsTransport {
         provider: crate::shared::historical::ResolvedProvider,
     ) -> Result<Self> {
         let (endpoint, credential) = provider.transport_parts();
-        Self::configured(endpoint, credential)
+        Self::configured(endpoint, Some(credential))
     }
 
-    fn configured(endpoint: String, credential: String) -> Result<Self> {
+    pub(in super::super) fn txlab() -> Result<Self> {
+        Self::configured("https://api.txlab.co/v1/history/query".into(), None)
+    }
+
+    fn configured(endpoint: String, credential: Option<String>) -> Result<Self> {
         let client = reqwest::blocking::Client::builder()
             .https_only(true)
             .redirect(reqwest::redirect::Policy::none())
@@ -147,10 +151,10 @@ impl RpcTransport for HttpsTransport {
         if body.len() as u64 > max_response_bytes {
             return Err(TransportFailure::ResponseTooLarge);
         }
-        if body
-            .windows(self.credential.len())
-            .any(|window| window == self.credential.as_bytes())
-        {
+        if self.credential.as_ref().is_some_and(|credential| {
+            body.windows(credential.len())
+                .any(|window| window == credential.as_bytes())
+        }) {
             return Err(TransportFailure::CredentialEcho);
         }
         Ok(RpcHttpResponse { status, body })

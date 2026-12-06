@@ -38,8 +38,8 @@ pub(in super::super) fn command() -> clap::Command {
              svm-replay tx <SIGNATURE> --state-overrides @state.json\n  \
              svm-replay payload @bundle.json --after <SIGNATURE>\n  \
              svm-replay --slot-start <SLOT> --replace @swap.json\n  \
-             svm-replay fork --after <SLOT>\n\n{DIM}The Alchemy key comes from API_ALCHEMY or a .env file in \
-             the current folder.\nMore: https://github.com/xternet/svm-replay{DIM:#}"
+             svm-replay fork --after <SLOT>\n\n{DIM}Replay uses keyless TxLab by default. To use Alchemy, set API_ALCHEMY in \
+             your environment or a .env file.\nMore: https://github.com/xternet/svm-replay{DIM:#}"
         ));
     let mut command = spaced(command);
     command.build();

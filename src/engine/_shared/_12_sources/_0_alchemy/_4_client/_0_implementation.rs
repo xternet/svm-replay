@@ -17,6 +17,33 @@ pub struct AlchemySource {
     pub(in super::super) budget: Option<Arc<DurableRpcBudget>>,
 }
 impl AlchemySource {
+    /// Keyless mainnet history through the fixed TxLab endpoint.
+    pub fn from_txlab(limits: SourceLimits) -> Result<Self> {
+        Self::with_txlab_transport(limits, Arc::new(HttpsTransport::txlab()?))
+    }
+
+    pub(in super::super) fn is_txlab(&self) -> bool {
+        self.identity["kind"] == "txlab-historical"
+    }
+
+    pub(in super::super::super) fn with_txlab_transport(
+        limits: SourceLimits,
+        transport: Arc<dyn RpcTransport>,
+    ) -> Result<Self> {
+        Self::with_transport_kind(
+            AlchemyConfig {
+                id: "txlab-mainnet-archive".into(),
+                version: "v1".into(),
+                expected_genesis_hash: _10_txlab::GENESIS.into(),
+                first_slot: 0,
+                last_slot: 9_007_199_254_740_991,
+            },
+            limits,
+            transport,
+            "txlab-historical",
+        )
+    }
+
     /// Explicit shared provider configuration; never mutates process credentials.
     pub fn from_provider(
         config: AlchemyConfig,
@@ -44,7 +71,16 @@ impl AlchemySource {
         limits: SourceLimits,
         transport: Arc<dyn RpcTransport>,
     ) -> Result<Self> {
-        let identity = json!({"id":config.id,"version":config.version,"kind":"alchemy-historical","genesisHash":config.expected_genesis_hash,"coverage":{"firstSlot":config.first_slot,"lastSlot":config.last_slot,"completeness":"partial"},"capabilities":["account","block","transaction"]});
+        Self::with_transport_kind(config, limits, transport, "alchemy-historical")
+    }
+
+    fn with_transport_kind(
+        config: AlchemyConfig,
+        limits: SourceLimits,
+        transport: Arc<dyn RpcTransport>,
+        kind: &str,
+    ) -> Result<Self> {
+        let identity = json!({"id":config.id,"version":config.version,"kind":kind,"genesisHash":config.expected_genesis_hash,"coverage":{"firstSlot":config.first_slot,"lastSlot":config.last_slot,"completeness":"partial"},"capabilities":["account","block","transaction"]});
         validate_identity(&identity)?;
         validate_limits(&limits)?;
         let expires = Instant::now()
@@ -152,7 +188,7 @@ impl AlchemySource {
             let genesis = state.genesis_raw.as_ref().ok_or_else(|| {
                 SourceError::new("SOURCE_INTEGRITY", "genesis verification state missing")
             })?;
-            record_from_response(&query, &request, &raw, genesis)
+            record_from_response(&query, &request, &raw, genesis, self.is_txlab())
         })();
         if result.is_err() {
             self.state

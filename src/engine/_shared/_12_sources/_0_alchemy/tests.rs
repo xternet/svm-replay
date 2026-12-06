@@ -61,7 +61,7 @@ fn loopback(
         HttpsTransport {
             client,
             endpoint: format!("http://{address}/v2/synthetic-secret"),
-            credential: "synthetic-secret".into(),
+            credential: Some("synthetic-secret".into()),
         },
         task,
     )

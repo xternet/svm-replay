@@ -20,3 +20,11 @@ test("Surfpool companion accepts a signature without touching current state",asy
     const replacement=anchorSignature(request.tx,{serialize:()=>Uint8Array.of(1,2)});
     assert.equal(replacement.tx,request.tx);assert.equal(replacement.replace.transactionBase64,"AQI=");
 });
+
+test("signature and exact slot pass explicit TxLab choice to the native provider",()=>{
+    const signature=signatureArgs({tx:"1".repeat(64),provider:"txlab"},"output");
+    const slot=signatureArgs({slotStart:42,replace:{transactionBase64:"AQI="},provider:"txlab"},"output");
+    assert.equal(signature[signature.indexOf("--provider")+1],"txlab");
+    assert.equal(slot[slot.indexOf("--provider")+1],"txlab");
+    assert.ok(!signatureArgs({tx:"1".repeat(64)},"output").includes("--provider"));
+});

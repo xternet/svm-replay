@@ -43,6 +43,7 @@ export function signatureArgs(options:ReplayTargetOptions,out:string):string[]{
     if(options.collect!==undefined)args.push("--collect",options.collect==="all"?"all":input(options.collect));
     if(options.fields!==undefined)args.push("--fields",options.fields.join(","));
     if(options.noCache)args.push("--no-cache");
+    if(options.provider!==undefined)args.push("--provider",options.provider);
     if(options.alchemyKeyFile!==undefined)args.push("--alchemy-key-file",resolve(options.alchemyKeyFile));
     if(options.alchemyConfig!==undefined)args.push("--alchemy-config",resolve(options.alchemyConfig));
     for(const [flag,value] of [["--timeout",options.timeoutMs===undefined?undefined:Math.ceil(options.timeoutMs/1000)],
@@ -63,7 +64,7 @@ export async function replaySignature(options:ReplayTargetOptions,binaryHash:str
         const args=signatureArgs(await materializeSignatureInputs(options,directory),directory);
         if(dataDir!==undefined)args.push("--data-dir",dataDir);
         args.push(...bundleArgs);
-        const execution=await execute(args,timeout+10000,options.signal,true,options.onProgress);
+        const execution=await execute(args,timeout+10000,options.signal,options.provider!=="txlab",options.onProgress);
         const response=decodeJson(execution.stdout) as unknown as Receipt;
         if(response===null||typeof response!=="object"||!["COMPLETED","NEEDS_INPUT","UNSUPPORTED","MISMATCH","CANCELLED","TIMEOUT","ERROR"].includes(response.outcome)||
             execution.signal!==null||execution.exitCode!==(response.outcome==="COMPLETED"?0:1))throw new ReplayError("HOST_PROTOCOL","CLI outcome or exit status differs");

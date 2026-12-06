@@ -42,16 +42,38 @@ impl HistoricalSource for AlchemySource {
                 checked_genesis(&raw, &self.identity["genesisHash"])?;
                 state.genesis_raw = Some(raw);
             }
-            let mut request = request_for_query(query)?;
-            let mut raw = self.post(&mut state, &request, query["kind"] == "account")?;
-            if query["kind"] == "transaction" && _11_lookup::missing(&raw, true)? {
+            let txlab = self.is_txlab();
+            let mut request = if txlab {
+                response::txlab_request_for_query(query)?
+            } else {
+                request_for_query(query)?
+            };
+            let first = self.post(&mut state, &request, query["kind"] == "account");
+            let recover = if query["kind"] == "transaction" {
+                match &first {
+                    Ok(raw) => _11_lookup::missing(raw, !txlab)?,
+                    Err(error) => {
+                        txlab
+                            && error.code == "SOURCE_UNAVAILABLE"
+                            && error
+                                .details
+                                .as_ref()
+                                .is_some_and(|details| details["httpStatus"] == 404)
+                    }
+                }
+            } else {
+                false
+            };
+            let raw = if recover {
                 request = _11_lookup::block_request(query);
-                raw = self.post(&mut state, &request, false)?;
-            }
+                self.post(&mut state, &request, false)?
+            } else {
+                first?
+            };
             let genesis = state.genesis_raw.as_ref().ok_or_else(|| {
                 SourceError::new("SOURCE_INTEGRITY", "genesis verification state missing")
             })?;
-            let record = record_from_response(query, &request, &raw, genesis)?;
+            let record = record_from_response(query, &request, &raw, genesis, txlab)?;
             if query["kind"] == "account" {
                 crate::shared::progress::account_fetched();
             }

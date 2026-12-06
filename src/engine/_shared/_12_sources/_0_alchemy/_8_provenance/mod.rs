@@ -17,9 +17,10 @@ pub(in super::super) fn validate_provenance(record: &Value, query: &Value) -> Re
         "SOURCE_INTEGRITY",
         "RPC provenance",
     )?;
+    let txlab = p["schema"] == _10_txlab::PROVENANCE;
     require(
-        p["schema"] == "m17-alchemy-rpc-provenance/v1"
-            && response::request_matches(query, &p["request"])?,
+        (txlab || p["schema"] == "m17-alchemy-rpc-provenance/v1")
+            && response::request_matches(query, &p["request"], txlab)?,
         "SOURCE_INTEGRITY",
         "RPC provenance request mismatch",
     )?;
@@ -40,7 +41,7 @@ pub(in super::super) fn validate_provenance(record: &Value, query: &Value) -> Re
     checked_genesis(&genesis, &query["genesisHash"])?;
     _11_lookup::validate_shape(query, &p["request"], &raw)?;
     require(
-        value_from_response(query, &raw)? == record["value"],
+        value_from_response(query, &p["request"], &raw)? == record["value"],
         "SOURCE_INTEGRITY",
         "RPC provenance normalized value mismatch",
     )?;

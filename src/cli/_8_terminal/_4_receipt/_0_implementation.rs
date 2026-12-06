@@ -70,7 +70,7 @@ pub fn render(value: &Value, elapsed: Duration) -> std::io::Result<()> {
         writeln!(out, "\nSaved result\n  {}", style::path(&clean(path)))?;
     }
     if value["matched"] == true {
-        writeln!(out, "\nTry your own transaction\n  svm-replay --tx SIGNATURE\n\n  Set API_ALCHEMY for historical data.\n  Use --help for replacement, overrides and trace options.")?;
+        writeln!(out, "\nTry your own transaction\n  svm-replay --tx SIGNATURE\n\n  TxLab history needs no key. Set API_ALCHEMY to use Alchemy.\n  Use --help for replacement, overrides and trace options.")?;
     }
     Ok(())
 }

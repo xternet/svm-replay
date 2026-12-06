@@ -54,9 +54,14 @@ impl AlchemySource {
                 })
             })
             .collect::<Result<Vec<_>>>()?;
-        let request = serde_json::to_vec(request).map_err(|_| {
-            SourceError::new("SOURCE_INTEGRITY", "RPC request serialization failed")
-        })?;
+        let txlab_plan = self
+            .is_txlab()
+            .then(|| _10_txlab::query(request))
+            .transpose()?;
+        let outbound =
+            serde_json::to_vec(txlab_plan.as_ref().unwrap_or(request)).map_err(|_| {
+                SourceError::new("SOURCE_INTEGRITY", "RPC request serialization failed")
+            })?;
         let mut reserved = 0;
         if let Some(budget) = &self.budget {
             max = budget.reserve(account, max)?;
@@ -81,7 +86,7 @@ impl AlchemySource {
             state.counters.account_reads += 1;
         }
         let response = match self.transport.post(
-            &request,
+            &outbound,
             remaining.min(Duration::from_secs(30)),
             max,
         ) {
@@ -151,6 +156,9 @@ impl AlchemySource {
             "SOURCE_DEADLINE",
             "historical RPC completed after deadline",
         )?;
+        if let Some(plan) = txlab_plan {
+            return _10_txlab::decode(&plan, request, response.status, &response.body);
+        }
         if !(200..300).contains(&response.status) {
             let message = match response.status {
                 401 => "Alchemy rejected authentication; check API_ALCHEMY or the selected key file",

@@ -10,4 +10,4 @@ pub(super) use _0_implementation::{
 };
 
 pub(in super::super) use _0_implementation::request_for_query;
-pub(super) use _0_implementation::request_matches;
+pub(super) use _0_implementation::{request_matches, txlab_request_for_query};

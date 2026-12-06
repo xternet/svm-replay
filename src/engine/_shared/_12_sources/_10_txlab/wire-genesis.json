@@ -1,0 +1,33 @@
+{
+  "request": {
+    "schema": "txlab-history/v1",
+    "requestId": "wire-genesis",
+    "network": "mainnet-beta",
+    "op": "genesis",
+    "params": {}
+  },
+  "upstreamRequest": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getGenesisHash",
+    "params": []
+  },
+  "upstreamBody": "{\"jsonrpc\":\"2.0\", \"id\":1,\"result\":\"5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d\"}\n",
+  "response": {
+    "schema": "txlab-history/v1",
+    "requestId": "wire-genesis",
+    "network": "mainnet-beta",
+    "op": "genesis",
+    "params": {},
+    "genesisHash": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+    "observations": [
+      {
+        "method": "getGenesisHash",
+        "params": [],
+        "slot": null,
+        "rawBase64": "eyJqc29ucnBjIjoiMi4wIiwgImlkIjoxLCJyZXN1bHQiOiI1ZXlrdDRVc0Z2OFA4TkpkVFJFcFkxdnpxS3FaS3ZkcEt1YzE0N2R3Mk45ZCJ9Cg==",
+        "sha256": "14dff188108902ece41e7a51da3a6a08570f05a2ac4deb67b9897b41bad46da8"
+      }
+    ]
+  }
+}

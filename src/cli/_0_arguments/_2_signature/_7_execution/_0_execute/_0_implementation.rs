@@ -128,9 +128,10 @@ fn execute_retained(
             "--collect does not support bundles or state overrides yet",
         ));
     }
-    let provider_config = options
-        .historical
-        .resolve(options.alchemy_key_file.as_deref())?;
+    let provider_config = options.historical.resolve(
+        options.alchemy_key_file.as_deref(),
+        options.controls.alchemy_config.is_some(),
+    )?;
     let checking = crate::terminal::Progress::start("Checking installed runtimes");
     let (catalog_path, catalog_sha256) = options.runtime.clone().resolve()?;
     let catalog = load_catalog(&catalog_path, &catalog_sha256)?;
@@ -163,7 +164,11 @@ fn execute_retained(
         tracing,
     )?;
     locating.finish("Historical transaction boundary located");
-    let mut inputs: Vec<(Arc<dyn HistoricalSource>, String)> = vec![(provider, "alchemy".into())];
+    let namespace = match provider.identity()["kind"].as_str() {
+        Some("txlab-historical") => "txlab",
+        _ => "alchemy",
+    };
+    let mut inputs: Vec<(Arc<dyn HistoricalSource>, String)> = vec![(provider, namespace.into())];
     if let (Some(path), Some(pin)) = (&options.controls.source, &options.controls.source_sha256) {
         let pin = Digest::new(pin.clone())?;
         inputs.push((

@@ -12,7 +12,7 @@ pub(super) fn input(prompt: &str, optional: bool) -> Result<Option<String>, Erro
     Ok(Some(value))
 }
 pub(in crate::_0_arguments) fn collect() -> Result<Option<Options>, Error> {
-    eprintln!("\nReplay a historical transaction. No wallet or broadcast.\nAlchemy requests may consume your plan credits. Type /cancel to leave.\n");
+    eprintln!("\nReplay a historical transaction. No wallet or broadcast.\nTxLab history is keyless. If configured, Alchemy may consume your plan credits. Type /cancel to leave.\n");
     let Some(tx) = input("Transaction signature", false)? else {
         return Ok(None);
     };
@@ -21,13 +21,6 @@ pub(in crate::_0_arguments) fn collect() -> Result<Option<Options>, Error> {
         tx: Some(tx),
         ..Options::default()
     };
-    super::super::credentials::load_dotenv()?;
-    if std::env::var("API_ALCHEMY").is_err() {
-        let Some(path) = input("Alchemy key file path (key stays local)", false)? else {
-            return Ok(None);
-        };
-        options.alchemy_key_file = Some(PathBuf::from(path));
-    }
     for (prompt, target) in [
         (
             "Replacement JSON or @file (Enter: original)",

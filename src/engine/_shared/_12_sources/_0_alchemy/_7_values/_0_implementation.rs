@@ -1,8 +1,12 @@
 use super::*;
 
-pub(in super::super::super) fn value_from_response(query: &Value, raw: &[u8]) -> Result<Value> {
+pub(in super::super::super) fn value_from_response(
+    query: &Value,
+    request: &Value,
+    raw: &[u8],
+) -> Result<Value> {
     let payload = parse(raw)?;
-    if query["kind"] == "transaction" && payload.is_object() {
+    if query["kind"] == "transaction" && request["method"] == "getBlock" {
         return _11_lookup::block_wire(query, &payload);
     }
     if query["kind"] == "block" {
@@ -14,15 +18,19 @@ pub(in super::super::super) fn value_from_response(query: &Value, raw: &[u8]) ->
         )?;
         return Ok(json!({"rawBase64":STANDARD.encode(raw)}));
     }
-    let batch = payload
-        .as_array()
-        .ok_or_else(|| SourceError::new("SOURCE_INTEGRITY", "historical RPC batch required"))?;
-    require(
-        batch.len() == 1,
-        "SOURCE_INTEGRITY",
-        "historical RPC response count/id mismatch",
-    )?;
-    let result = envelope(&batch[0], 0)?;
+    let result = if request.is_object() {
+        envelope(&payload, 1)?
+    } else {
+        let batch = payload
+            .as_array()
+            .ok_or_else(|| SourceError::new("SOURCE_INTEGRITY", "historical RPC batch required"))?;
+        require(
+            batch.len() == 1,
+            "SOURCE_INTEGRITY",
+            "historical RPC response count/id mismatch",
+        )?;
+        envelope(&batch[0], 0)?
+    };
     if query["kind"] == "account" {
         require(
             result.is_object(),

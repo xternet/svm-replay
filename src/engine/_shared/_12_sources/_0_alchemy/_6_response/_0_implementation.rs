@@ -48,7 +48,25 @@ pub(in super::super::super) fn request_for_query(query: &Value) -> Result<Value>
     })
 }
 
-pub(in super::super) fn request_matches(query: &Value, request: &Value) -> Result<bool> {
+pub(in super::super::super) fn txlab_request_for_query(query: &Value) -> Result<Value> {
+    let request = request_for_query(query)?;
+    if request.is_object() {
+        return Ok(request);
+    }
+    let mut rpc = request[0].clone();
+    rpc["id"] = json!(1);
+    Ok(rpc)
+}
+
+pub(in super::super) fn request_matches(
+    query: &Value,
+    request: &Value,
+    txlab: bool,
+) -> Result<bool> {
+    if txlab {
+        return Ok(*request == txlab_request_for_query(query)?
+            || query["kind"] == "transaction" && *request == _11_lookup::block_request(query));
+    }
     if query["kind"] == "transaction" && request.is_object() {
         return Ok(*request == _11_lookup::block_request(query));
     }
@@ -127,15 +145,21 @@ pub(in super::super) fn record_from_response(
     request: &Value,
     raw: &[u8],
     genesis: &[u8],
+    txlab: bool,
 ) -> Result<Value> {
-    let value = value_from_response(query, raw)?;
+    let value = value_from_response(query, request, raw)?;
+    let schema = if txlab {
+        _10_txlab::PROVENANCE
+    } else {
+        "m17-alchemy-rpc-provenance/v1"
+    };
     let request_hash = Digest::of(
         serde_json::to_vec(request)
             .map_err(|_| SourceError::new("SOURCE_INTEGRITY", "RPC request serialization"))?,
     );
     let response_hash = Digest::of(raw);
     let genesis_hash = Digest::of(genesis);
-    let record = json!({"query":query,"value":value,"evidenceHashes":[request_hash,response_hash,genesis_hash],"provenance":{"schema":"m17-alchemy-rpc-provenance/v1","request":request,"requestSha256":request_hash,"responseSha256":response_hash,"responseBytes":raw.len(),"responseBodyBase64":STANDARD.encode(raw),"genesisResponseSha256":genesis_hash,"genesisResponseBodyBase64":STANDARD.encode(genesis)}});
+    let record = json!({"query":query,"value":value,"evidenceHashes":[request_hash,response_hash,genesis_hash],"provenance":{"schema":schema,"request":request,"requestSha256":request_hash,"responseSha256":response_hash,"responseBytes":raw.len(),"responseBodyBase64":STANDARD.encode(raw),"genesisResponseSha256":genesis_hash,"genesisResponseBodyBase64":STANDARD.encode(genesis)}});
     validate_record(&record, query)?;
     Ok(record)
 }

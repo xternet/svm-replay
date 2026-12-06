@@ -1,4 +1,4 @@
-use super::controls::Controls;
+use super::{controls::Controls, historical::Selection};
 use std::path::Path;
 use std::time::Duration;
 use svm_replay_engine::{
@@ -21,7 +21,7 @@ pub(super) fn open(
     cache: CacheMode,
     remaining: Duration,
     cancel: CancellationToken,
-    configured: Option<svm_replay_engine::shared::historical::ResolvedProvider>,
+    selection: Selection,
 ) -> Result<AlchemySource, Error> {
     let default_config = || AlchemyConfig {
         id: "alchemy-mainnet-archive".into(),
@@ -31,19 +31,20 @@ pub(super) fn open(
         last_slot: 9_007_199_254_740_991,
     };
     let limits = || _0_limits::source_limits(controls, remaining);
-    let mut provider = match (&controls.alchemy_config, configured) {
-        (Some(path), None) => {
+    let mut provider = match (&controls.alchemy_config, selection) {
+        (Some(path), Selection::LegacyAlchemy) => {
             crate::sources::alchemy_source(path, data, remaining.as_millis() as u64)?
         }
-        (None, Some(configured)) => {
+        (None, Selection::ConfiguredAlchemy(configured)) => {
             let mut config = default_config();
             config.id = configured.source_id().into();
             AlchemySource::from_provider(config, limits(), configured).map_err(source_error)?
         }
-        (None, None) => {
+        (None, Selection::LegacyAlchemy) => {
             AlchemySource::from_environment(default_config(), limits()).map_err(source_error)?
         }
-        (Some(_), Some(_)) => {
+        (None, Selection::TxLab) => AlchemySource::from_txlab(limits()).map_err(source_error)?,
+        (Some(_), _) => {
             return Err(Error::new(
                 "SOURCE_CONFIGURATION",
                 "choose historical provider configuration or --alchemy-config, not both",
