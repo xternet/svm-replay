@@ -9,6 +9,25 @@ fn unsupported() -> SourceError {
     )
 }
 
+pub(in super::super::super) fn holder_params(
+    mint: &Value,
+    at: &Value,
+    limit: &Value,
+) -> Result<Value> {
+    address(mint, 32, "INVALID_QUERY", "archive holder mint")?;
+    let at = slot(at, "INVALID_QUERY", "archive holder slot")?;
+    let limit = limit
+        .as_u64()
+        .filter(|n| (1..=100).contains(n))
+        .ok_or_else(|| {
+            SourceError::new(
+                "UNSUPPORTED_CAPABILITY",
+                "TxLab holder ranking limit must be 1..=100",
+            )
+        })?;
+    Ok(json!({"mint":mint,"slot":at,"limit":limit,"sortBy":"balance_desc"}))
+}
+
 pub(in super::super::super) fn query(rpc: &Value) -> Result<Value> {
     let bad = || SourceError::new("SOURCE_INTEGRITY", "invalid native history request");
     let method = rpc["method"].as_str().ok_or_else(bad)?;
@@ -103,6 +122,14 @@ pub(in super::super::super) fn query(rpc: &Value) -> Result<Value> {
                 json!({"minContextSlot":min}),
                 json!([FEATURE_PROGRAM,{"commitment":"finalized","encoding":"base64",
                     "withContext":true,"minContextSlot":min}]),
+            )
+        }
+        "getTokenHoldersAtSlot" => {
+            let expected = holder_params(&params["mint"], &params["slot"], &params["limit"])?;
+            (
+                "archiveLookup",
+                json!({"method":method,"mint":expected["mint"],"slot":expected["slot"],"limit":expected["limit"]}),
+                expected,
             )
         }
         "getSignaturesForAddress" => {

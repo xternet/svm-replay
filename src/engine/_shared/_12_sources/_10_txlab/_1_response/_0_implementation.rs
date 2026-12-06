@@ -91,6 +91,27 @@ pub(in super::super::super) fn decode(
     Ok(raw)
 }
 
+pub(in super::super::super) fn holder_slot(params: &Value, result: &Value) -> Result<Value> {
+    let observed = slot(&result["slot"], "SOURCE_INTEGRITY", "holder result slot")?;
+    let expected = slot(&params["slot"], "SOURCE_INTEGRITY", "holder query slot")?;
+    require(
+        observed == expected && result["mint"] == params["mint"],
+        "SOURCE_CONTEXT_MISMATCH",
+        "TxLab holder ranking differs from its mint or slot",
+    )?;
+    let limit = params["limit"]
+        .as_u64()
+        .ok_or_else(|| SourceError::new("SOURCE_INTEGRITY", "holder query has no limit"))?;
+    require(
+        result["holders"]
+            .as_array()
+            .is_some_and(|holders| holders.len() as u64 <= limit),
+        "SOURCE_INTEGRITY",
+        "TxLab holder ranking missing or over its limit",
+    )?;
+    Ok(json!(observed))
+}
+
 fn observed_slot(plan: &Value, result: &Value) -> Result<Value> {
     let selector = &plan["params"];
     let scope = || SourceError::new("SOURCE_INTEGRITY", "invalid TxLab observation context");
@@ -106,6 +127,9 @@ fn observed_slot(plan: &Value, result: &Value) -> Result<Value> {
         Some("transaction") => &result["slot"],
         Some("block") => &selector["slot"],
         Some("signatureStatus" | "accountAtSlot" | "features") => &result["context"]["slot"],
+        Some("archiveLookup") if selector["method"] == "getTokenHoldersAtSlot" => {
+            return holder_slot(selector, result);
+        }
         Some("producedSlots" | "archiveLookup") => return Ok(Value::Null),
         _ => return Err(scope()),
     };

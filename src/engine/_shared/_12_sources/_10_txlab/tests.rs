@@ -103,6 +103,9 @@ struct RecordedProxy(std::sync::Mutex<Vec<Value>>);
 
 const ACCOUNT: &[u8] = br#"{"jsonrpc":"2.0", "id":1,"result":{"context":{"slot":9},"value":{"owner":"11111111111111111111111111111111","data":["","base64"],"executable":false,"lamports":15,"rentEpoch":18446744073709551615}}}"#;
 
+const MINT: &str = "So11111111111111111111111111111111111111112";
+const HOLDERS: &[u8] = br#"{"jsonrpc":"2.0", "id":1,"result":{"mint":"So11111111111111111111111111111111111111112","slot":9,"holders":[{"holder":"11111111111111111111111111111111","balanceRaw":"300"}]}}"#;
+
 impl alchemy::RpcTransport for RecordedProxy {
     fn post(
         &self,
@@ -126,6 +129,18 @@ impl alchemy::RpcTransport for RecordedProxy {
                 json!(9),
                 ACCOUNT,
             ),
+            "archiveLookup" => {
+                let p = &plan["params"];
+                assert_eq!(p["method"], "getTokenHoldersAtSlot");
+                reply_for(
+                    &json!({"jsonrpc":"2.0","id":1,"method":"getTokenHoldersAtSlot","params":{
+                        "mint":p["mint"],"slot":p["slot"],"limit":p["limit"],"sortBy":"balance_desc"
+                    }}),
+                    &plan,
+                    json!(9),
+                    HOLDERS,
+                )
+            }
             op => panic!("unexpected fixture operation {op}"),
         };
         let body = reply.to_string().into_bytes();
@@ -176,4 +191,43 @@ fn txlab_native_account_retains_exact_id_one_and_charges_outer_wire() {
         json!({"slot":9,"phase":"end-of-slot",
         "pubkeys":["11111111111111111111111111111111"]})
     );
+}
+
+#[test]
+fn txlab_archive_holders_replays_exact_ranking_and_refuses_uncovered_selectors() {
+    use std::{sync::Arc, time::Duration};
+
+    let proxy = Arc::new(RecordedProxy(std::sync::Mutex::new(Vec::new())));
+    let scratch = tempfile::tempdir().unwrap();
+    let store = svm_replay_store::Store::open(scratch.path()).unwrap();
+    let source = alchemy::AlchemySource::with_txlab_transport(
+        alchemy::SourceLimits {
+            max_requests: 3,
+            max_account_reads: 1,
+            max_download_bytes: 8192,
+            max_response_bytes: 2048,
+            deadline: Duration::from_secs(2),
+        },
+        proxy.clone(),
+    )
+    .unwrap()
+    .with_discovery_cache(store);
+    let mut selector = json!({"kind":"tokenHolders","mint":MINT,"slot":9,"limit":101});
+    assert_eq!(
+        source.archive(&selector).unwrap_err().code,
+        "UNSUPPORTED_CAPABILITY"
+    );
+    assert_eq!(source.counters().unwrap().requests, 0);
+
+    selector["limit"] = json!(2);
+    let expected = parse_json(HOLDERS).unwrap()["result"].clone();
+    assert_eq!(source.archive(&selector).unwrap(), expected);
+    assert_eq!(source.archive(&selector).unwrap(), expected);
+    assert_eq!(source.counters().unwrap().requests, 2);
+    selector["slot"] = json!(10);
+    assert_eq!(
+        source.archive(&selector).unwrap_err().code,
+        "SOURCE_CONTEXT_MISMATCH"
+    );
+    assert_eq!(source.counters().unwrap().requests, 3);
 }

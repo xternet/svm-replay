@@ -63,10 +63,12 @@ selects that endpoint explicitly and does not read or forward Alchemy
 credentials. The SDK's signature and slot-start calls use the same CLI default.
 A TxLab rate limit or unavailable input does not switch to a paid provider.
 
-TxLab v1 supplies archive evidence, not initialized Banks. It has a bounded
-produced-slot range and does not offer every direct Alchemy archive selector
-or legacy signature recovery path. Use a configured Alchemy provider when
-those capabilities are required.
+TxLab v1 supplies archive evidence, not initialized Banks. Exact-slot holder
+rankings are available for up to 100 accounts per mint, largest first.
+Requests over that limit fail without silently cutting the ranking. TxLab
+does not represent every direct Alchemy archive selector or legacy signature
+recovery path. Use a configured Alchemy provider when those capabilities are
+required.
 
 ```sh
 export API_ALCHEMY="YOUR_KEY"

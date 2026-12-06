@@ -8,8 +8,8 @@ const NETWORK: &str = "mainnet-beta";
 
 mod _0_query;
 mod _1_response;
-pub(super) use _0_query::query;
-pub(super) use _1_response::decode;
+pub(super) use _0_query::{holder_params, query};
+pub(super) use _1_response::{decode, holder_slot};
 
 #[cfg(test)]
 mod tests;

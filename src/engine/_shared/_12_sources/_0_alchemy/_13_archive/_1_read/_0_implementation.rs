@@ -1,8 +1,13 @@
 use super::*;
 
 /// The JSON-RPC result of an archive read; a provider error is the read's failure.
-fn result(raw: &[u8]) -> Result<Value> {
-    envelope(&parse(raw)?, 1).cloned()
+fn result(raw: &[u8], request: &Value, txlab: bool) -> Result<Value> {
+    let payload = parse(raw)?;
+    let value = envelope(&payload, 1)?;
+    if txlab && request["method"] == "getTokenHoldersAtSlot" {
+        _10_txlab::holder_slot(&request["params"], value)?;
+    }
+    Ok(value.clone())
 }
 
 impl AlchemySource {
@@ -14,14 +19,20 @@ impl AlchemySource {
     }
     fn archive_inner(&self, query: &Value) -> Result<Value> {
         let mut request = request(query)?;
-        if self.is_txlab() {
+        let txlab = self.is_txlab();
+        if txlab {
             match query["kind"].as_str() {
                 Some("header") => request["params"][1]["rewards"] = json!(true),
                 Some("blocks") => {
                     request["params"][2]["minContextSlot"] = request["params"][1].clone()
                 }
+                Some("tokenHolders") => {
+                    let p = &request["params"];
+                    request["params"] = _10_txlab::holder_params(&p[0], &p[1], &p[2])?;
+                }
                 _ => {}
             }
+            _10_txlab::query(&request)?;
         }
         let read = self.cached_discovery(
             json!({"kind":"archive","query":query}),
@@ -41,7 +52,7 @@ impl AlchemySource {
                     state.genesis_raw = Some(raw);
                 }
                 let raw = self.post(&mut state, &request, false)?;
-                result(&raw)?;
+                result(&raw, &request, txlab)?;
                 let genesis = state.genesis_raw.as_ref().ok_or_else(|| {
                     SourceError::new("SOURCE_INTEGRITY", "archive genesis missing")
                 })?;
@@ -81,12 +92,13 @@ impl AlchemySource {
                     "SOURCE_INTEGRITY",
                     "cached archive response differs",
                 )?;
-                result(&raw).map(|_| ())
+                result(&raw, &request, txlab).map(|_| ())
             },
         )?;
-        result(&canonical_base64(
-            &read["responseBodyBase64"],
-            "archive response",
-        )?)
+        result(
+            &canonical_base64(&read["responseBodyBase64"], "archive response")?,
+            &request,
+            txlab,
+        )
     }
 }
