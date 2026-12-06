@@ -21,8 +21,9 @@
    strategies, SDK and Rust interfaces, and the extended replay corpus there.
    Keep explicit warning policies distinct from strict parity. The seven-case
    public 0.2.0 harness is not the 48-case cohort. On paid macOS, Windows and
-   Linux ARM64 runners, limit qualification to the native build, installed
-   version, install check and one pinned offline demo. Serialize the jobs, stop
+   Linux ARM64 runners, limit qualification to the native build and the
+   [installed-version, install and offline-demo smoke](../tests/interfaces/packaging/native-ci/scripts/hosted_smoke.py).
+   Serialize the jobs, stop
    on the first failure, and report rounded job time separately from the work
    completed. A hosted smoke does not qualify ordinary Windows replay,
    one-shot slot-start or persistent sessions. Use actual WSL2 for historical
