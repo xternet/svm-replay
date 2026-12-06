@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import time
+from contextlib import nullcontext
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,16 +36,16 @@ def safe_members(archive):
     return members
 
 
-def command(argv, cwd, log, seconds, env):
+def command(argv, cwd, log, seconds, env, *, stdout=None):
     started = time.monotonic()
-    with log.open('xb') as stream:
-        proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=stream,
-                                stderr=subprocess.STDOUT, start_new_session=os.name != 'nt',
+    with log.open('xb') as stream, (stdout.open('xb') if stdout else nullcontext(stream)) as output:
+        proc = subprocess.Popen(argv, cwd=cwd, env=env, stdout=output,
+                                stderr=stream, start_new_session=os.name != 'nt',
                                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0)
         try:
             code = proc.wait(timeout=seconds)
             status = 'PASS' if code == 0 else 'FAIL'
-        except subprocess.TimeoutExpired:
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
             if os.name == 'nt':
                 subprocess.run(['taskkill', '/PID', str(proc.pid), '/T', '/F'],
                                stdout=stream, stderr=subprocess.STDOUT, check=True)
@@ -56,6 +57,8 @@ def command(argv, cwd, log, seconds, env):
                 except subprocess.TimeoutExpired:
                     os.killpg(proc.pid, signal.SIGKILL)
                     proc.wait()
+            if isinstance(error, KeyboardInterrupt):
+                raise
             code, status = proc.returncode, 'TIMEOUT'
     return {'status': status, 'exitCode': code,
             'elapsedSeconds': round(time.monotonic() - started, 3), 'log': log.name}

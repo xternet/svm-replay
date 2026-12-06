@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — Unreleased
+
+- Candidate work adds Agave 4.4.1 runtime bindings and block-bound fee evidence
+  for post-Alpenglow blocks where vote transactions are absent. An incomplete
+  historical input still makes replay unavailable.
+- Planned release additions include best-effort selection with separate runtime
+  review and original verification, one-shot synthetic replay at a produced
+  slot's start, and keyless TxLab history with explicit provider override.
+  See the [candidate qualification and release checklist](docs/validation.md#030-candidate--not-qualified).
+
 ## 0.2.0
 
 - Added historical forks through `svm-replay fork --after SIGNATURE|SLOT` and
