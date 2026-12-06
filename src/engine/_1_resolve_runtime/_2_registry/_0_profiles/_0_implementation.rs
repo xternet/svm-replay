@@ -1,4 +1,6 @@
+use super::super::_3_feature_observation::FeatureObservation;
 use super::*;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +28,10 @@ pub struct Registry {
     pub(in super::super) builtins: Vec<Value>,
     pub(in super::super) precompiles: Vec<Value>,
     pub(in super::super) executors: Vec<Value>,
+    #[serde(default, rename = "fallbackFeatureObservation")]
+    pub(in super::super) feature_observation: Option<FeatureObservation>,
+    #[serde(default, rename = "workerFeatureDictionaries")]
+    pub(in super::super) dictionaries: BTreeMap<String, BTreeSet<String>>,
 }
 
 pub(in super::super) fn invalid(message: &str) -> Error {
@@ -104,14 +110,47 @@ impl Registry {
     }
     pub fn bind(&self, slot: u64, worker: &WorkerDescriptor) -> Result<Value, Error> {
         let profile = self.profile(slot)?;
-        let source = self.executor(&profile.executor_source_id)?;
-        if worker.executor_source_id != profile.executor_source_id
+
+        let selection = if slot > self.window.latest_slot {
+            let runtime = self.runtime_name(&profile.executor_source_id)?;
+            Some(json!({
+                "status":"UNQUALIFIED_NEWER_SLOT", "policy":"latest-pinned-runtime",
+                "targetSlot":slot, "reviewedThroughSlot":self.window.latest_slot,
+                "warning":format!(
+                    "Slot {slot} is newer than reviewed coverage (through {}). Trying {} with last-known features. Original-result verification is still required; modified execution is not historically qualified.",
+                    self.window.latest_slot, runtime.name()
+                )
+            }))
+        } else {
+            None
+        };
+        self.bind_selected(
+            slot,
+            &profile.profile_id,
+            &profile.executor_source_id,
+            worker,
+            selection,
+            &BTreeMap::new(),
+        )
+    }
+
+    pub(in super::super) fn bind_selected(
+        &self,
+        slot: u64,
+        profile_id: &Digest,
+        source_id: &str,
+        worker: &WorkerDescriptor,
+        selection: Option<Value>,
+        additions: &BTreeMap<String, u64>,
+    ) -> Result<Value, Error> {
+        let source = self.executor(source_id)?;
+        if worker.executor_source_id != source_id
             || source["packageName"] != worker.family
             || source["reviewedSourceSha256"] != json!(worker.source_sha256)
         {
             return Err(Error::new(
                 "WORKER_IDENTITY",
-                "installed source differs from reviewed profile",
+                "installed source differs from pinned executor",
             ));
         }
         let mut executor = source.clone();
@@ -120,19 +159,12 @@ impl Registry {
             .ok_or_else(|| invalid("executor shape"))?;
         object.remove("packageName");
         object.remove("reviewedSourceSha256");
+        object.remove("observedAtSlot");
         executor["sourceEvidenceHash"] = json!(worker.source_sha256);
         executor["m9Build"] = json!({"binarySha256":worker.sha256,
             "buildHash":worker.build_hash,"capabilities":worker.capabilities});
-        if slot > self.window.latest_slot {
-            let runtime = self.runtime_name(&profile.executor_source_id)?;
-            executor["runtimeSelection"] = json!({
-                "status":"UNQUALIFIED_NEWER_SLOT", "policy":"latest-pinned-runtime",
-                "targetSlot":slot, "reviewedThroughSlot":self.window.latest_slot,
-                "warning":format!(
-                    "Slot {slot} is newer than reviewed coverage (through {}). Trying {} with last-known features. Original-result verification is still required; modified execution is not historically qualified.",
-                    self.window.latest_slot, runtime.name()
-                )
-            });
+        if let Some(selection) = selection {
+            executor["runtimeSelection"] = selection;
         }
         let mut features = self
             .features
@@ -144,6 +176,11 @@ impl Registry {
             })
             .map(|f| json!({"id":f["id"],"activationSlot":f["activationSlot"]}))
             .collect::<Vec<_>>();
+        features.extend(
+            additions
+                .iter()
+                .map(|(id, activation)| json!({"id":id,"activationSlot":activation})),
+        );
         features.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
         let ids = features
             .iter()
@@ -172,7 +209,7 @@ impl Registry {
             Ok(Digest::of(format!("{kind}/v1\n{body}\n")))
         };
         let mut binding = json!({"schema":"svm-simulate-m6-runtime-binding/v1",
-            "targetSlot":slot,"runtimeProfileId":profile.profile_id,"executor":executor,
+            "targetSlot":slot,"runtimeProfileId":profile_id,"executor":executor,
             "features":features,"activeFeatureSetHash":Digest::of(format!("svm-feature-set/v1\n{}\n",ids.join("\n"))),
             "enabledBuiltinsHash":programs_hash("builtins", &self.builtins)?,
             "enabledPrecompilesHash":programs_hash("precompiles", &self.precompiles)?});
