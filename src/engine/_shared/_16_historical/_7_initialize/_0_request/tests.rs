@@ -53,6 +53,7 @@ fn request() -> InitializationRequest {
         slot,
         raw_block_base64: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &raw),
         block_sha256: Digest::of(raw),
+        parent_block_sha256: None,
         runtime_binding: registry.bind(slot, &worker).unwrap(),
         extra_accounts: vec![],
         limits: Limits {
@@ -121,4 +122,43 @@ fn exact_slot_boundary_is_before_transaction_zero_and_binds_the_actual_parent() 
         json!(input.slot_start_boundary().unwrap()),
         json!({"kind":"slot-start","slot":input.slot,"parentSlot":input.slot-3,"transactionIndex":0})
     );
+}
+
+#[test]
+fn parent_absence_pin_is_an_explicit_optional_initialized_input() {
+    let source = serde_json::to_value(request()).unwrap();
+    assert!(source.get("parentBlockSha256").is_none());
+    let mut supplied = source;
+    let pin = Digest::of(b"separate finalized parent archive");
+    supplied["parentBlockSha256"] = json!(pin);
+    let parsed: InitializationRequest = serde_json::from_value(supplied.clone()).unwrap();
+    assert_eq!(serde_json::to_value(parsed).unwrap(), supplied);
+}
+
+#[test]
+fn initialized_readback_requires_absence_coverage_without_a_parent_pin() {
+    let input = request();
+    let key = bs58::encode([2u8; 32]).into_string();
+    let account = json!({"pubkey":key,"sourceSlot":input.after_slot,
+        "role":"application","presence":"absent"});
+    let mut semantic = account.clone();
+    semantic.as_object_mut().unwrap().remove("role");
+    let mut packet = json!({"schema":"svm-historical-initialization-prepared/v1",
+        "request":input,"blockSha256":input.block_sha256,"original":null,
+        "originalControl":{"status":"NOT_APPLICABLE"},
+        "fixture":{"schema":"svm-historical-initialized-slot/v1",
+            "target":{"kind":"initialized-slot","targetSlot":input.slot,"index":0},
+            "runtime":{"binding":input.runtime_binding,"afterSlot":input.after_slot},
+            "caseId":input.request_id,"endAccounts":[],"accounts":[account]},
+        "sourceObservations":[{"status":"AVAILABLE","query":{"kind":"account",
+            "genesisHash":input.genesis_hash,"slot":input.after_slot,"pubkey":key,"phase":"end-slot"},
+            "valueSha256":Digest::of(format!("m11-source-value/v1\n{semantic}\n"))}]});
+    let error = super::super::validate(&packet).unwrap_err();
+    assert_eq!(error.code, "UNSUPPORTED_HISTORICAL_ACCOUNT");
+    assert_eq!(error.details.unwrap()["reason"], "unproven-account-absence");
+
+    packet["fixture"]["accounts"][0]["role"] = json!("program");
+    let error = super::super::validate(&packet).unwrap_err();
+    assert_eq!(error.code, "INVALID_INITIALIZED_SLOT");
+    assert!(error.message.contains("absent image role differs"));
 }

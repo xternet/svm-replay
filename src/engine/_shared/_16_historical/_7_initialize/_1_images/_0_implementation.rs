@@ -1,3 +1,4 @@
+use super::super::_6_parent_absence::{coverage, unproved};
 use super::*;
 
 pub(in super::super) struct Images {
@@ -6,6 +7,7 @@ pub(in super::super) struct Images {
     pub initialized: Value,
     pub restart: Value,
     pub migrations: Value,
+    pub parent_absence_evidence: Option<Value>,
 }
 
 pub(in super::super) fn acquire(
@@ -94,10 +96,19 @@ pub(in super::super) fn acquire(
     }
     // As for transaction boundaries: an archive null may be excluded data (vote
     // accounts), so the block itself must show the account empty where it first appears.
-    let transactions = block["result"]["transactions"]
-        .as_array()
-        .ok_or_else(|| invalid("block transactions missing"))?;
-    history::assert_account_coverage(&accounts, transactions, parent)?;
+    let parent_absence_evidence = match coverage(&accounts, block, parent, None) {
+        Ok(()) => None,
+        Err(error) if unproved(&error) => {
+            let Some(pin) = &input.parent_block_sha256 else {
+                return Err(error);
+            };
+            let query = json!({"kind":"block","genesisHash":input.genesis_hash,"slot":parent,"blockEvidenceSha256":pin});
+            let value = history.read(&query)?["value"].clone();
+            coverage(&accounts, block, parent, Some((&value, pin)))?;
+            Some(value)
+        }
+        Err(error) => return Err(error),
+    };
     let migrations = migration::program_migration_context(
         &json!({"slot":input.slot,"parentSlot":parent,
         "blockSourceHash":input.block_sha256,"envelope":block,"runtime":input.runtime_binding,"requestedPubkeys":keys}),
@@ -143,5 +154,6 @@ pub(in super::super) fn acquire(
         initialized,
         restart,
         migrations,
+        parent_absence_evidence,
     })
 }

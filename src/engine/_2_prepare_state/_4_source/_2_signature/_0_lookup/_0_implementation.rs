@@ -93,6 +93,7 @@ pub(in super::super) fn initialization_from_block(
         slot,
         raw_block_base64: STANDARD.encode(&raw),
         block_sha256: svm_replay_protocol::Digest::of(&raw),
+        parent_block_sha256: None,
         runtime_binding,
         extra_accounts: Vec::new(),
         limits,
