@@ -1,9 +1,10 @@
 use super::*;
 
-enum Mode {
+enum Mode<'a> {
     Initialized,
     SlotStart,
     Batch,
+    RoundTrip(&'a OrcaRoundTrip),
 }
 
 pub fn execute(
@@ -57,16 +58,40 @@ pub fn execute_batch(
     execute_payloads(input, variants, config, sources, budget, Mode::Batch)
 }
 
+/// Execute the sell sized from the buy's observed net credit in the same disposable Bank.
+pub fn execute_round_trip(
+    input: InitializationRequest,
+    request: &OrcaRoundTrip,
+    config: &Config,
+    sources: CompositeSource,
+    budget: &ExecutionBudget,
+) -> Result<Value, Error> {
+    request.validate()?;
+    execute_payloads(
+        input,
+        &[request.coverage_payload()],
+        config,
+        sources,
+        budget,
+        Mode::RoundTrip(request),
+    )
+}
+
 fn execute_payloads(
     mut input: InitializationRequest,
     variants: &[WhatIf],
     config: &Config,
     sources: CompositeSource,
     budget: &ExecutionBudget,
-    mode: Mode,
+    mode: Mode<'_>,
 ) -> Result<Value, Error> {
     let exact = !matches!(mode, Mode::Initialized);
     let batch = matches!(mode, Mode::Batch);
+    let round_trip = if let Mode::RoundTrip(request) = mode {
+        Some(request)
+    } else {
+        None
+    };
     let supports_overrides = input.runtime_binding["executor"]["m9Build"]["capabilities"]
         .as_array()
         .is_some_and(|caps| caps.iter().any(|cap| cap == "native-account-overrides/v1"));
@@ -108,6 +133,9 @@ fn execute_payloads(
     let scope = if batch {
         request["variants"] = json!(variants);
         "slot-start-independent-batch/v1"
+    } else if let Some(round_trip) = round_trip {
+        request["roundTrip"] = json!(round_trip);
+        "slot-start-orca-round-trip/v1"
     } else {
         request["payload"] = json!(&variants[0]);
         if exact {
@@ -125,7 +153,12 @@ fn execute_payloads(
         receipt["bankInitialization"] = json!({"receiptPath":descriptor.receipt_path,
             "receiptSha256":descriptor.receipt_sha256,"blockEvidenceSha256":input.block_sha256,
             "outputSha256":canonical["output"]["sha256"],"verification":canonical["verification"]});
-        receipt["syntheticTransactionSha256s"] = json!(variants
+        let hash_field = if round_trip.is_some() {
+            "syntheticInputSha256s"
+        } else {
+            "syntheticTransactionSha256s"
+        };
+        receipt[hash_field] = json!(variants
             .iter()
             .flat_map(|payload| payload.transactions_base64.iter().flatten())
             .map(|wire| { history::data(wire).map(Digest::of) })
@@ -161,7 +194,10 @@ fn execute_payloads(
                 hydrated,
                 variant,
                 original,
-                expected.as_ref(),
+                super::VariantMode {
+                    expected_start: expected.as_ref(),
+                    round_trip,
+                },
                 config,
                 budget,
             )?;
@@ -186,7 +222,7 @@ fn execute_payloads(
             output["replayBoundary"] = receipt["replayBoundary"].clone();
             output["prefixTransactionsExecuted"] = json!(0);
         }
-        if batch
+        if (batch || round_trip.is_some())
             && serde_json::to_vec(&output)
                 .map_err(|error| invalid(error.to_string()))?
                 .len()
@@ -194,7 +230,7 @@ fn execute_payloads(
         {
             return Err(Error::new(
                 "OUTPUT_LIMIT",
-                "slot-start batch output exceeds the requested byte limit",
+                "slot-start output exceeds the requested byte limit",
             ));
         }
         Ok(output)

@@ -6,7 +6,7 @@ mod _0_collect;
 mod _1_payload;
 pub(super) use _0_collect::collect;
 use _1_payload::json_argument;
-pub(super) use _1_payload::{batch, bundle, overrides, variants};
+pub(super) use _1_payload::{batch, bundle, overrides, round_trip, variants};
 #[path = "tests/collect.rs"]
 #[cfg(test)]
 mod collect_tests;

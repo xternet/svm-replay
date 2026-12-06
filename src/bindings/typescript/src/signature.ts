@@ -16,13 +16,14 @@ export function signatureArgs(options:ReplayTargetOptions,out:string):string[]{
         throw new ReplayError("INVALID_REQUEST","alchemyConfig cannot be combined with maxRequests/maxDownloadBytes");
     const args:string[]=[];
     if(options.slotStart!==undefined){
-        if(!Number.isSafeInteger(options.slotStart)||options.slotStart<1||options.tx!==undefined||
-            (options.replace===undefined)===(options.batch===undefined)||options.append!==undefined||options.collect!==undefined||
-            options.bankInputs!==undefined||(options.batch!==undefined&&options.overrides!==undefined))
-            throw new ReplayError("INVALID_REQUEST","slotStart requires a positive safe slot and exactly one of replace or batch");
+        const payloads=[options.replace,options.batch,options.roundTrip].filter(value=>value!==undefined);
+        if(!Number.isSafeInteger(options.slotStart)||options.slotStart<1||options.tx!==undefined||payloads.length!==1||
+            options.append!==undefined||options.collect!==undefined||options.bankInputs!==undefined||
+            (options.replace===undefined&&options.overrides!==undefined))
+            throw new ReplayError("INVALID_REQUEST","slotStart requires a positive safe slot and exactly one of replace, batch or roundTrip");
         args.push("--slot-start",String(options.slotStart));
     }else{
-        if(options.batch!==undefined||typeof options.tx!=="string"||!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(options.tx))
+        if(options.batch!==undefined||options.roundTrip!==undefined||typeof options.tx!=="string"||!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(options.tx))
             throw new ReplayError("INVALID_REQUEST","invalid transaction signature");
         args.push("--tx",options.tx);
     }
@@ -36,6 +37,7 @@ export function signatureArgs(options:ReplayTargetOptions,out:string):string[]{
         throw new ReplayError("INVALID_REQUEST","append and replace cannot be combined");
     if(options.replace!==undefined)args.push("--replace",input(options.replace));
     if(options.batch!==undefined)args.push("--batch",input(options.batch));
+    if(options.roundTrip!==undefined)args.push("--round-trip",input(options.roundTrip));
     if(options.append!==undefined)args.push("--append",input(options.append));
     if(options.overrides!==undefined)args.push("--overrides",input(options.overrides));
     if(options.collect!==undefined)args.push("--collect",options.collect==="all"?"all":input(options.collect));
@@ -87,7 +89,8 @@ export async function replaySignature(options:ReplayTargetOptions,binaryHash:str
         const receipt={...stored,receiptPath:full.receiptPath};
         const result=await verifySignatureOutput(full,receipt,dirname(full.receiptPath),options.fields===undefined?[]:options.fields,options.maxOutputBytes===undefined?256*1024*1024:options.maxOutputBytes);
         if(receipt.outcome!=="COMPLETED")return {receipt,stderr:execution.stderr,response:full};
-        if(options.slotStart!==undefined)verifySlotStartCompletion(receipt,full.result as JsonObject,options.slotStart,options.batch!==undefined);
+        if(options.slotStart!==undefined)verifySlotStartCompletion(receipt,full.result as JsonObject,options.slotStart,
+            options.roundTrip!==undefined?"round-trip":options.batch!==undefined?"batch":"single");
         else if(receipt.controlVerification?.status!=="PASS"||receipt.verification?.status!=="PASS"||receipt.output===undefined)
             throw new ReplayError("RECEIPT_INTEGRITY","completion lacks verification");
         return {receipt,result,stderr:execution.stderr,response:full};

@@ -41,6 +41,13 @@ pub(in super::super) fn run(
             Payload::Batch(batch) => {
                 historical::execute_slot_start_batch(request, &batch, config, sources, &budget)?
             }
+            Payload::RoundTrip(round_trip) => historical::execute_slot_start_round_trip(
+                request,
+                &round_trip,
+                config,
+                sources,
+                &budget,
+            )?,
             Payload::Single(payload) if exact => {
                 historical::execute_slot_start_payload(request, payload, config, sources, &budget)?
             }

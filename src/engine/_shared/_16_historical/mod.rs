@@ -12,8 +12,9 @@ pub use _5_server::serve_session;
 pub use _6_hydrate::SessionHydration;
 pub use _7_initialize::{
     execute as execute_initialized_payload, execute_batch as execute_slot_start_batch,
+    execute_round_trip as execute_slot_start_round_trip,
     execute_slot_start as execute_slot_start_payload, initialize,
-    prepare as prepare_initialized_slot, InitializationRequest,
+    prepare as prepare_initialized_slot, InitializationRequest, OrcaRoundTrip,
 };
 pub use _8_backend::{recorded_journal_input, require_journal, serve_backend, JournalFile};
 
