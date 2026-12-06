@@ -73,6 +73,7 @@ fn execute_retained(
     let started = Instant::now();
     let limits = options.controls.limits()?;
     let selector = Selector::parse(options)?;
+    let batch = options.batch.as_deref().map(inputs::batch).transpose()?;
     let payload = if selector.is_exact() {
         &options.replace
     } else {
@@ -116,7 +117,7 @@ fn execute_retained(
             variant.mode = svm_replay_protocol::WhatIfMode::Replace;
         }
     }
-    if what_if.is_some() && tracing {
+    if (what_if.is_some() || batch.is_some()) && tracing {
         return Err(Error::new(
             "TRACE_UNSUPPORTED_VARIANT",
             "--collect does not support bundles or state overrides yet",
@@ -185,9 +186,13 @@ fn execute_retained(
         Boundary::Transaction(request) => request,
         Boundary::Initialization(mut request) => {
             request.limits.timeout_ms = controls::remaining(started, &limits)?.as_millis() as u64;
+            let payload = match batch {
+                Some(variants) => Some(_1_initialization::Payload::Batch(variants)),
+                None => what_if.map(_1_initialization::Payload::Single),
+            };
             let (receipt, hydration) = _1_initialization::run(
                 request,
-                what_if,
+                payload,
                 &config,
                 sources,
                 cancellation,

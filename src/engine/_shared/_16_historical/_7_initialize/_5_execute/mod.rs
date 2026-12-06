@@ -6,6 +6,15 @@ use crate::{
     _5_finalize::{job, write_json},
 };
 use std::{path::PathBuf, time::Instant};
-use svm_replay_protocol::WhatIf;
-mod _0_implementation;
-pub use _0_implementation::{execute, execute_slot_start};
+use svm_replay_protocol::{WhatIf, WhatIfMode};
+mod _0_scope;
+#[cfg(test)]
+use _0_scope::MAX_BATCH;
+use _0_scope::{batch_scope, variant_scope};
+mod _1_run;
+pub use _1_run::{execute, execute_batch, execute_slot_start};
+mod _2_variant;
+use _2_variant::run_variant;
+
+#[cfg(test)]
+mod tests;

@@ -66,17 +66,21 @@ export interface SimulateOptions {
 export interface Simulation {receipt: Receipt; result?: ArtifactHandle; stderr: string}
 export interface SignatureOptions {
     /** Run these instead of the target; `append` runs them right after it. */
-    tx:string; slotStart?:never; replace?:BundleInput; append?:BundleInput; overrides?:Json[]|{path:string};
+    tx:string; slotStart?:never; batch?:never; replace?:BundleInput; append?:BundleInput; overrides?:Json[]|{path:string};
     collect?:"all"|JsonObject|{path:string}; fields?:Array<"status"|"logs"|"computeUnits"|"accountTransitions"|"trace">;
     noCache?:boolean; alchemyKeyFile?:string; alchemyConfig?:string; signal?:AbortSignal; timeoutMs?:number; onProgress?: (event:ProgressEvent)=>void;
     maxRequests?:number; maxDownloadBytes?:number; maxOutputBytes?:number;
     bankInputs?:string[]; source?:Source; runtimeRegistry?:Source;
 }
-export interface SlotStartOptions extends Omit<SignatureOptions,"tx"|"slotStart"|"replace"|"append"|"collect"|"bankInputs"> {
-    /** Exact finalized produced slot, before transaction zero. No next-slot fallback. */
-    slotStart:number; replace:BundleInput;
-    tx?:never; append?:never; collect?:never; bankInputs?:never;
+export interface SlotStartAlternative {
+    transactionBase64:string;
+    stateOverrides?:Omit<StateOverride,"program">[];
 }
+export type SlotStartOptions = Omit<SignatureOptions,"tx"|"slotStart"|"batch"|"replace"|"append"|"collect"|"bankInputs"|"overrides"> & {
+    /** Exact finalized produced slot, before transaction zero. No next-slot fallback. */
+    slotStart:number; tx?:never; append?:never; collect?:never; bankInputs?:never;
+} & ({replace:BundleInput; batch?:never; overrides?:Json[]|{path:string}} |
+    {batch:SlotStartAlternative[]|{path:string}; replace?:never; overrides?:never});
 export type ReplayTargetOptions = SignatureOptions | SlotStartOptions;
 export interface SignatureSimulation extends Simulation {response?:JsonObject}
 export class ReplayError extends Error {

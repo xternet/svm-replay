@@ -14,17 +14,7 @@ export async function verifySignatureOutput(full:JsonObject,receipt:Receipt,root
     const output=receipt.output as Artifact;
     const bytes=await readArtifact(root,output,max);
     const expected=decodeJson(bytes.toString("utf8")) as JsonObject;
-    if(fields.length>0){
-        for(const name of ["original","replacement","accountOverride","requestedOverrides"]){
-            const tx=expected[name];
-            if(tx!==null&&typeof tx==="object"&&!Array.isArray(tx))for(const key of Object.keys(tx))if(!fields.includes(key))delete tx[key];
-        }
-        const whatIf=expected.whatIf;
-        if(whatIf!==null&&typeof whatIf==="object"&&!Array.isArray(whatIf)&&Array.isArray(whatIf.transactions)){
-            for(const tx of whatIf.transactions)if(tx!==null&&typeof tx==="object"&&!Array.isArray(tx))
-                for(const key of Object.keys(tx))if(!fields.includes(key))delete tx[key];
-        }
-    }
+    if(fields.length>0)selectFields(expected,fields);
     if(!isDeepStrictEqual(full.result,expected))fail("returned result differs from verified artifact");
     const trace=full.trace;
     if(trace!==undefined){
@@ -42,15 +32,41 @@ export async function verifySignatureOutput(full:JsonObject,receipt:Receipt,root
 }
 
 /** A verified artifact can describe a synthetic result, but never a verified historical fill. */
-export function verifySlotStartCompletion(receipt:Receipt,result:JsonObject,slot:number):void{
+export function verifySlotStartCompletion(receipt:Receipt,result:JsonObject,slot:number,batch=false):void{
     const boundary=receipt.replayBoundary as JsonObject|undefined;
     const control=receipt.originalControl as JsonObject|undefined;
     const bank=receipt.bankInitialization as {verification?:{status?:string}}|undefined;
     const parent=boundary?.parentSlot;
-    if(receipt.scope!=="slot-start-synthetic-payload/v1"||boundary?.kind!=="slot-start"||boundary.slot!==slot||
+    const scope=batch?"slot-start-independent-batch/v1":"slot-start-synthetic-payload/v1";
+    if(receipt.scope!==scope||boundary?.kind!=="slot-start"||boundary.slot!==slot||
         boundary.transactionIndex!==0||typeof parent!=="number"||!Number.isSafeInteger(parent)||parent<0||parent>=slot||
         receipt.prefixTransactionsExecuted!==0||control?.status!=="NOT_APPLICABLE"||receipt.verification?.status!=="NOT_APPLICABLE"||
         bank?.verification?.status!=="INITIALIZED"||result.original!==null||result.prefixTransactionsExecuted!==0||
         !isDeepStrictEqual(result.replayBoundary,boundary)||!isDeepStrictEqual(result.originalControl,control))
         throw new ReplayError("RECEIPT_INTEGRITY","slot-start completion differs from the requested initialized boundary");
+    if(batch){
+        const {variants,initialStateSha256}=result;
+        if(typeof initialStateSha256!=="string"||!/^[0-9a-f]{64}$/.test(initialStateSha256)||
+            !Array.isArray(variants)||variants.length<1||variants.length>16||variants.some((value,index)=>{
+                const variant=value as JsonObject|null;
+                const pins=variant?.pins as JsonObject|undefined;
+                const whatIf=variant?.whatIf as JsonObject|undefined;
+                return variant?.variantIndex!==index||pins?.initialStateSha256!==initialStateSha256||
+                    !Array.isArray(whatIf?.transactions)||whatIf.transactions.length!==1;
+            })) throw new ReplayError("RECEIPT_INTEGRITY","batch alternatives do not share the same initialized state");
+    }
+}
+
+function selectFields(expected:JsonObject,fields:readonly string[]):void{
+        for(const name of ["original","replacement","accountOverride","requestedOverrides"]){
+            const tx=expected[name];
+            if(tx!==null&&typeof tx==="object"&&!Array.isArray(tx))for(const key of Object.keys(tx))if(!fields.includes(key))delete tx[key];
+        }
+        const whatIf=expected.whatIf;
+        if(whatIf!==null&&typeof whatIf==="object"&&!Array.isArray(whatIf)&&Array.isArray(whatIf.transactions)){
+            for(const tx of whatIf.transactions)if(tx!==null&&typeof tx==="object"&&!Array.isArray(tx))
+                for(const key of Object.keys(tx))if(!fields.includes(key))delete tx[key];
+        }
+    if(Array.isArray(expected.variants))for(const variant of expected.variants)
+        if(variant!==null&&typeof variant==="object"&&!Array.isArray(variant))selectFields(variant,fields);
 }

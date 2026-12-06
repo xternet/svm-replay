@@ -2,7 +2,7 @@ use super::*;
 
 pub(in super::super) fn run(
     request: InitializationRequest,
-    payload: Option<WhatIf>,
+    payload: Option<Payload>,
     config: &Config,
     sources: CompositeSource,
     cancellation: CancellationToken,
@@ -37,10 +37,16 @@ pub(in super::super) fn run(
                 "slot initialization requires a transaction payload or session mode",
             )
         })?;
-        let receipt = if exact {
-            historical::execute_slot_start_payload(request, payload, config, sources, &budget)?
-        } else {
-            historical::execute_initialized_payload(request, payload, config, sources, &budget)?
+        let receipt = match payload {
+            Payload::Batch(batch) => {
+                historical::execute_slot_start_batch(request, &batch, config, sources, &budget)?
+            }
+            Payload::Single(payload) if exact => {
+                historical::execute_slot_start_payload(request, payload, config, sources, &budget)?
+            }
+            Payload::Single(payload) => {
+                historical::execute_initialized_payload(request, payload, config, sources, &budget)?
+            }
         };
         Ok((receipt, None))
     }

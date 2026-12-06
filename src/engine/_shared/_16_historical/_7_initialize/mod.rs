@@ -20,7 +20,7 @@ pub(super) use _3_validate::validate;
 mod _4_persist;
 pub use _4_persist::initialize;
 mod _5_execute;
-pub use _5_execute::{execute, execute_slot_start};
+pub use _5_execute::{execute, execute_batch, execute_slot_start};
 
 fn invalid(message: impl Into<String>) -> Error {
     Error::new("INVALID_INITIALIZED_SLOT", message)

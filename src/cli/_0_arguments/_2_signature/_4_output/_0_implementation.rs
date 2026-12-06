@@ -41,24 +41,7 @@ pub(in super::super) fn finish(
         }
         let mut result = parse_json(&bytes)?;
         if !fields.is_empty() {
-            for name in [
-                "original",
-                "replacement",
-                "accountOverride",
-                "requestedOverrides",
-            ] {
-                if let Some(object) = result.get_mut(name).and_then(Value::as_object_mut) {
-                    object.retain(|key, _| fields.contains(key));
-                }
-            }
-            if let Some(runs) = result
-                .pointer_mut("/whatIf/transactions")
-                .and_then(Value::as_array_mut)
-            {
-                for object in runs.iter_mut().filter_map(Value::as_object_mut) {
-                    object.retain(|key, _| fields.contains(key));
-                }
-            }
+            select_fields(&mut result, fields);
         }
         receipt["result"] = result;
         if fields.is_empty() || fields.iter().any(|field| field == "trace") {
@@ -108,5 +91,31 @@ pub(in super::super) fn finish(
         Ok(summary)
     } else {
         Ok(receipt)
+    }
+}
+
+fn select_fields(result: &mut Value, fields: &[String]) {
+    for name in [
+        "original",
+        "replacement",
+        "accountOverride",
+        "requestedOverrides",
+    ] {
+        if let Some(object) = result.get_mut(name).and_then(Value::as_object_mut) {
+            object.retain(|key, _| fields.contains(key));
+        }
+    }
+    if let Some(runs) = result
+        .pointer_mut("/whatIf/transactions")
+        .and_then(Value::as_array_mut)
+    {
+        for object in runs.iter_mut().filter_map(Value::as_object_mut) {
+            object.retain(|key, _| fields.contains(key));
+        }
+    }
+    if let Some(variants) = result.get_mut("variants").and_then(Value::as_array_mut) {
+        for variant in variants {
+            select_fields(variant, fields);
+        }
     }
 }

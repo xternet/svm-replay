@@ -70,3 +70,38 @@ fn after_requires_payload_and_conflicts_with_legacy_target() {
         );
     }
 }
+
+#[test]
+fn independent_batch_is_slot_start_only_and_has_its_own_validation() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path();
+    for args in [
+        vec!["--batch", "[]"],
+        vec![
+            "--slot-start",
+            "451500016",
+            "--batch",
+            "[]",
+            "--replace",
+            "{}",
+        ],
+        vec![
+            "--slot-start",
+            "451500016",
+            "--batch",
+            "[]",
+            "--state-overrides",
+            "[]",
+        ],
+    ] {
+        assert_eq!(invoke(path, &args).status.code(), Some(2), "{args:?}");
+    }
+    let result = error(
+        invoke(path, &["--slot-start", "451500016", "--batch", "[]"]),
+        "INVALID_REQUEST",
+    );
+    assert!(result["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("independent alternatives"));
+}

@@ -56,6 +56,36 @@ pub(in super::super::super) fn bundle(input: &str) -> Result<Bundle, Error> {
     })
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BatchVariant {
+    transaction_base64: String,
+    #[serde(default)]
+    state_overrides: Vec<StateOverride>,
+}
+
+pub(in super::super::super) fn batch(input: &str) -> Result<Vec<WhatIf>, Error> {
+    let rows: Vec<BatchVariant> = serde_json::from_value(json_argument(input)?)
+        .map_err(|error| Error::new("INVALID_REQUEST", format!("batch alternatives: {error}")))?;
+    if !(1..=MAX_BUNDLE).contains(&rows.len()) {
+        return Err(Error::new(
+            "INVALID_REQUEST",
+            format!("batch requires 1 to {MAX_BUNDLE} independent alternatives"),
+        ));
+    }
+    rows.into_iter()
+        .map(|row| {
+            let variant = WhatIf {
+                mode: WhatIfMode::Replace,
+                transactions_base64: Some(vec![row.transaction_base64]),
+                state_overrides: row.state_overrides,
+            };
+            variant.validate()?;
+            Ok(variant)
+        })
+        .collect()
+}
+
 /// `--overrides`: 0.1.0-shaped entries stay on the 0.1.0 path; any other field makes them
 /// eth_call-style state overrides.
 #[derive(Clone, Debug, PartialEq)]

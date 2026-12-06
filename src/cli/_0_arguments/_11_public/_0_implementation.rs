@@ -29,7 +29,15 @@ fn invocation(name: &'static str, positional: &str, globals: &[clap::Arg]) -> cl
         .mut_arg(positional, |arg| {
             arg.long(None::<&str>).index(1).required(true)
         });
-    for hidden in ["tx", "after", "slot_start", "payload", "replace", "append"] {
+    for hidden in [
+        "tx",
+        "after",
+        "slot_start",
+        "batch",
+        "payload",
+        "replace",
+        "append",
+    ] {
         if hidden != positional && !(name == "payload" && hidden == "after") {
             command = command.mut_arg(hidden, |arg| arg.hide(true));
         }

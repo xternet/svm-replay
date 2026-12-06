@@ -29,7 +29,7 @@ pub(in super::super) fn command() -> clap::Command {
         .override_usage(format!(
             "{name} {LITERAL}tx{LITERAL:#} {PLACEHOLDER}<SIGNATURE>{PLACEHOLDER:#} [OPTIONS]\n       \
              {name} {LITERAL}payload{LITERAL:#} <PAYLOAD> --after <SIGNATURE|SLOT> [OPTIONS]\n       \
-             {name} --slot-start <SLOT> --replace <PAYLOAD> [OPTIONS]\n       \
+             {name} --slot-start <SLOT> [--replace <PAYLOAD> | --batch <VARIANTS>] [OPTIONS]\n       \
              {name} {LITERAL}fork{LITERAL:#} --after <SIGNATURE|SLOT> [OPTIONS]\n       \
              {name} {PLACEHOLDER}<COMMAND>{PLACEHOLDER:#} [OPTIONS]"
         ))

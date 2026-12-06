@@ -29,3 +29,28 @@ test("slot-start SDK binds the boundary and treats completed simulations as non-
     }
     assert.throws(()=>verifySlotStartCompletion(receipt,{...result,original:{}},boundary.slot),e=>e.code==="RECEIPT_INTEGRITY");
 });
+
+
+test("batch has an explicit independent selector and cannot be mistaken for an ordered replacement",()=>{
+    const batch=[replace,{transactionBase64:"AQIE",stateOverrides:[]}];
+    assert.deepEqual(signatureArgs({slotStart:451500016,batch},"out"),
+        ["--slot-start","451500016","--out","out","--batch",JSON.stringify(batch)]);
+    for(const input of [{slotStart:1,batch,replace},{slotStart:1,batch,overrides:[]},{tx:"1".repeat(64),batch}])
+        assert.throws(()=>signatureArgs(input,"out"),e=>e.code==="INVALID_REQUEST");
+});
+
+
+test("batch completion rejects a variant forked from a different starting state",()=>{
+    const replayBoundary={kind:"slot-start",slot:451500016,parentSlot:451500014,transactionIndex:0};
+    const originalControl={status:"NOT_APPLICABLE"};
+    const scope="slot-start-independent-batch/v1";
+    const receipt={scope,replayBoundary,prefixTransactionsExecuted:0,originalControl,verification:originalControl,
+        bankInitialization:{verification:{status:"INITIALIZED"}}};
+    const initialStateSha256="a".repeat(64);
+    const variants=[0,1,2].map(variantIndex=>({variantIndex,pins:{initialStateSha256},whatIf:{transactions:[{status:"ok"}]}}));
+    const result={replayBoundary,prefixTransactionsExecuted:0,original:null,originalControl,initialStateSha256,variants};
+    verifySlotStartCompletion(receipt,result,replayBoundary.slot,true);
+    const bad=structuredClone(result);
+    bad.variants[1].pins.initialStateSha256="b".repeat(64);
+    assert.throws(()=>verifySlotStartCompletion(receipt,bad,replayBoundary.slot,true),e=>e.code==="RECEIPT_INTEGRITY");
+});
