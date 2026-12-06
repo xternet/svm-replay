@@ -53,6 +53,16 @@ class ProbeTests(unittest.TestCase):
             self.assertEqual(result['status'], 'TIMEOUT')
             self.assertNotEqual(result['exitCode'], 0)
 
+    def test_receipt_stdout_can_be_saved_separately_from_diagnostics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stdout, stderr = root / 'stdout.json', root / 'stderr.log'
+            result = command([sys.executable, '-c', 'import sys; print("{}"); print("diag", file=sys.stderr)'],
+                             root, stderr, 5, os.environ, stdout=stdout)
+            self.assertEqual(result['status'], 'PASS')
+            self.assertEqual(stdout.read_text().strip(), '{}')
+            self.assertEqual(stderr.read_text().strip(), 'diag')
+
 
 if __name__ == '__main__':
     unittest.main()

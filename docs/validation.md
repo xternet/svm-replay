@@ -1,5 +1,115 @@
 # Validation and release status
 
+## 0.3.0 candidate — not qualified
+
+**Unreleased.** This is a maintainer checklist and draft, not a record of
+0.3.0 support or a new installation entry point.
+
+### Qualification
+
+1. Freeze the source commit, Cargo and npm locks, compiler, per-worker source,
+   dependency and license packets, catalog and exact reference/capture pairing.
+   Check capability refusals, workspace tests, format and repository layout.
+2. Record the six native targets separately. Retain the Ubuntu 22.04/glibc
+   2.35 baseline on Linux x86_64 and aarch64. The prior hosted labels for the
+   other targets were `macos-15-intel` and `macos-15`, `windows-2025` and
+   `windows-11-arm`. Verify the actual host, compiler and binary architecture.
+   Compile changed workers on each target and preserve unchanged workers' exact
+   producer identities. If a target is missing, leave it unqualified.
+3. Use the private 48-case prepared cohort and the independently pinned
+   expected outputs. Keep explicit warning policies distinct from strict
+   parity. Qualify reference/capture parity, affected strategies, SDK and Rust
+   interfaces, clean installer, `doctor` and the no-key offline demo per target.
+   The seven-case public 0.2.0 harness is not the 48-case cohort. Run ordinary
+   replay and one-shot slot-start on both native Windows architectures. Use
+   actual WSL2 for historical persistent-session qualification, and retain
+   separate evidence for the Surfpool/Anchor integration paths.
+4. Preselect a finalized successful non-vote transaction for each epoch from
+   July 2025 through the frozen finalized tip. Retain independent canonical
+   signature/slot evidence and source hashes. Add the archived coverage and
+   boundary probes. Record both positive and negative outcomes, including the
+   exact recent-app regression, Alpenglow and December gates, v1, a verified
+   landed program error, skipped slots, mismatches and missing historical inputs.
+   Run slot-start, replacement, batch and sequence against their own controls.
+   Test the default keyless TxLab provider separately from the explicit override
+   and preserved offline path. Warm/cold results and native prepared versus
+   fresh-provider results must have separate denominators.
+
+#### Signature corpus runner
+
+Use the [runner](../tests/interfaces/packaging/native-ci/scripts/signature_corpus.py)
+to freeze a deduplicated plan and time the real CLI. The first CSV for a full
+run supplies `signature,slot,chain_status` with independently selected `success`
+rows. Other CSVs need `signature,slot`, and can include failed/probe rows. Supply
+the frozen first and last epoch values. A conflicting slot for the same
+signature, or a gap in successful preselection, rejects the plan.
+
+```sh
+runner=tests/interfaces/packaging/native-ci/scripts/signature_corpus.py
+python3 "$runner" plan --epochs "$FIRST_EPOCH" "$LAST_EPOCH" \
+  --output "$PLAN" "$PER_EPOCH_CSV" "$COVERAGE_CSV" "$PROBES_CSV"
+python3 "$runner" run --plan "$PLAN" --plan-sha256 "$PLAN_SHA256" \
+  --cli "$CLI" --bundle "$BUNDLE_JSON" --bundle-sha256 "$BUNDLE_SHA256" \
+  --timeout "$TIMEOUT_SECONDS" --max-requests "$MAX_REQUESTS_PER_CASE" \
+  --output "$NEW_RUN_DIR"
+```
+
+Use approved storage and a provider with an authorized run-wide cap. CLI
+request limits are per case, not a substitute for provider billing limits.
+The runner does not fetch or independently validate the selection before it
+runs, and owning a cached bundle does not make `--tx` offline. If replaying a
+previously populated cache, copy it with `--seed-cache` and disable network
+externally. For a pinned registry override, pass both `--registry` and
+`--registry-sha256`. Keep the copied cache, stdout, stderr and receipts private.
+
+Report the four outcome counts by epoch plus any harness errors. The runner
+checks the selected CLI bytes against the bundle before running, records wall
+seconds per attempt, and checks successful receipts against the pinned catalog
+and prepared signature/slot. A zero runner
+exit is a completed measurement, not an all-verified corpus. Measured numbers
+from single controls or retained earlier releases are not release metrics.
+
+### Draft release notes
+
+The candidate aims to replay newer Solana transactions using a pinned Agave
+4.4.1 runtime, including historical blocks that lack vote-transaction fee
+witnesses. Runtime review status and original execution verification are
+separate. Missing exact historical data stays visible. The release also targets
+one-shot synthetic execution before a produced slot's first transaction and
+keyless historical data via TxLab. A synthetic execution is not a recorded fill.
+Remove or narrow any claim that the final receipts do not support, and publish
+the exact qualified platform/sample counts, known missing data and native
+Windows persistent-session limitation.
+
+### Package and publication readback
+
+- Stage six native archives, source archive, licenses, `release.json`,
+  `BUILD-PROVENANCE.json`, `SHA256SUMS`, the npm tarball and all four locked Cargo
+  packages. Read back the source, compiler, bundle, catalog and worker digests.
+  Recompute archive digests and sizes from their bytes, and run fresh consumer
+  installs on the selected artifacts. Do not copy private review manifests,
+  provider data or local build paths into the upload set.
+- Inventory version surfaces before assigning bumps. Check root Cargo workspace
+  and dependency pins plus `Cargo.lock`, TypeScript package and lock, npm
+  installer/defaults, shell and PowerShell bootstraps and helpers, README and
+  installation/runtime/limitation docs. Keep versioned prior evidence and
+  0.2.0 fixture links intact. Point normal installation docs at 0.3.0 only after
+  its real entry points are published and verified.
+- Require explicit approval for each public push/tag, package or release
+  publication, and deployment/restart. Publish protocol/store before engine,
+  then CLI. Independently download the GitHub assets and source archive and
+  compare the tag, hashes, sizes and bundle selection. Download the npm and
+  Cargo packages from the public registries, match the staged bytes, and run a
+  clean locked CLI install and actual SDK/API consumer against selected pins.
+- Check the normal versioned bootstrap, installed `doctor` and offline demo.
+  After authorized API and app promotion, run a fresh finalized signature with
+  no Alchemy key via the default provider, the slot-start CLI and SDK controls,
+  and the ordinary Studio transaction URL with results and full capture. Recheck
+  an old saved case and the running service's exact pins. Preserve both services'
+  previous pin sets for rollback. File readback is not proof of live deployment.
+
+## Retained 0.2.0 and earlier evidence
+
 Version 0.1.0 validation evidence is recorded below; 0.2.0 candidate checks follow it. Qualification does not imply
 acceptance by Surfpool/Anchor.
 
