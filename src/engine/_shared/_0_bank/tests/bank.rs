@@ -11,3 +11,6 @@ mod bank_context_recomputes_witness_and;
 
 #[path = "bank_cases/preserved_bank_context_and_restart.rs"]
 mod preserved_bank_context_and_restart;
+
+#[path = "bank_cases/vote_free_fee_witnesses.rs"]
+mod vote_free_fee_witnesses;

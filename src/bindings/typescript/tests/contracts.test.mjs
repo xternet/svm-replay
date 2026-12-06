@@ -12,6 +12,7 @@ test("builder preserves explicit historical evidence and wide integers", () => {
     const request=historicalRequest(input);
     assert.equal(request.schema,"svm-replay-historical/v1");
     assert.equal(request.metadataPolicy,"STRICT");
+    assert.equal(historicalRequest({...input,family:"v4-4"}).family,"v4-4");
     assert.equal(request.requestedAccountOverrides[0].lamports,"18446744073709551615");
     request.candidate.slot=124;
     assert.equal(input.candidate.slot,123,"builder must not alias caller objects");

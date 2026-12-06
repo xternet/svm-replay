@@ -23,7 +23,7 @@ export function decodeJson(text: string): Json {
 }
 /** A convenience builder, not a historical-runtime oracle. Rust validates every request. */
 export function historicalRequest(input: HistoricalInput): JsonObject {
-    if (!["v2-2","v2-3","v3-0","v3-1","v4-0","v4-1","v4-2"].includes(input.family))
+    if (!["v2-2","v2-3","v3-0","v3-1","v4-0","v4-1","v4-2","v4-4"].includes(input.family))
         throw new ReplayError("UNSUPPORTED_RUNTIME", "runtime family is not reviewed; `svm-replay capabilities` lists the pinned runtimes");
     const metadataPolicy=input.metadataPolicy === undefined ? "STRICT" : input.metadataPolicy;
     if (!["STRICT","ARCHIVED_COMPUTE_METER_WARNING"].includes(metadataPolicy))

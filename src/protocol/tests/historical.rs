@@ -66,6 +66,15 @@ fn historical_22_family_still_requires_exact_binding() {
 }
 
 #[test]
+fn historical_44_family_still_requires_exact_binding() {
+    let mut value = request();
+    value["family"] = json!("v4-4");
+    assert!(HistoricalRequest::parse(&serde_json::to_vec(&value).unwrap()).is_ok());
+    value["runtimeBinding"]["executor"]["id"] = json!("wrong-runtime");
+    assert!(HistoricalRequest::parse(&serde_json::to_vec(&value).unwrap()).is_err());
+}
+
+#[test]
 fn extra_account_reads_are_canonical_unique_and_not_overrides() {
     let mut value = request();
     value["extraAccounts"] = json!(["SysvarRent111111111111111111111111111111111"]);

@@ -61,7 +61,13 @@ pub fn derive_historical_bank_context(
     } else {
         json!([])
     };
-    derive_context(block, target_slot, source_hash, required)
+    derive_context(
+        block,
+        target_slot,
+        source_hash,
+        required,
+        Some(target_index),
+    )
 }
 
 /// Slot initialization derives Bank facts from block metadata, not an original
@@ -76,6 +82,7 @@ pub fn derive_initialized_bank_context(
         target_slot,
         source_hash,
         json!([]),
+        None,
     )
 }
 

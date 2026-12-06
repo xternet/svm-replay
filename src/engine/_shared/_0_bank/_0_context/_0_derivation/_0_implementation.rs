@@ -102,6 +102,7 @@ pub(in super::super) fn derive_context(
     target_slot: u64,
     source_hash: &str,
     required: Value,
+    target_index: Option<usize>,
 ) -> Result<Value> {
     digest(source_hash)?;
     integer(&json!(target_slot))?;
@@ -123,10 +124,13 @@ pub(in super::super) fn derive_context(
         {
             continue;
         }
-        let header = field(
-            field(field(transaction, "transaction")?, "message")?,
-            "header",
-        )?;
+        let message = field(field(transaction, "transaction")?, "message")?;
+        if transaction.get("version").and_then(Value::as_u64) == Some(1)
+            && !super::_1_ordinary_fee::v1_priority_is_zero(message)
+        {
+            continue;
+        }
+        let header = field(message, "header")?;
         let signatures = integer(field(header, "numRequiredSignatures")?)?;
         let fee = integer(field(meta, "fee")?)?;
         check(
@@ -145,7 +149,36 @@ pub(in super::super) fn derive_context(
             signatures,
         });
     }
-    let rate = per_signature.ok_or_else(|| fail("vote fee witnesses missing"))?;
+    let source_kind = if per_signature.is_some() {
+        "canonical-block-lineage-and-vote-fees-v1"
+    } else {
+        for (index, transaction) in transactions.iter().enumerate() {
+            if target_index == Some(index) {
+                continue;
+            }
+            let Some(signatures) = super::_1_ordinary_fee::signature_count(transaction)? else {
+                continue;
+            };
+            let fee = integer(field(field(transaction, "meta")?, "fee")?)?;
+            check(
+                fee > 0 && fee % signatures == 0,
+                "ordinary fee witness malformed",
+            )?;
+            let rate = fee / signatures;
+            if let Some(previous) = per_signature {
+                check(previous == rate, "ordinary fee witnesses disagree")?;
+            } else {
+                per_signature = Some(rate);
+            }
+            witnesses.push(FeeWitness {
+                transaction_index: index,
+                fee,
+                signatures,
+            });
+        }
+        "canonical-block-lineage-and-ordinary-fees-v1"
+    };
+    let rate = per_signature.ok_or_else(|| fail("vote or ordinary fee witnesses missing"))?;
     let lineage = Lineage {
         source_hash,
         target_slot,
@@ -158,7 +191,7 @@ pub(in super::super) fn derive_context(
     let witness_indices: Vec<_> = witnesses.iter().map(|w| w.transaction_index).collect();
     let indices_hash = hash(serde_json::to_vec(&witness_indices).map_err(|e| fail(e.to_string()))?);
     let mut result = json!({"targetSlot":target_slot,"parentSlot":parent,"executionBlockhash":execution,"lamportsPerSignature":rate,
-        "sourceKind":"canonical-block-lineage-and-vote-fees-v1","blockSourceHash":source_hash,"blockLineageHash":lineage_hash,
+        "sourceKind":source_kind,"blockSourceHash":source_hash,"blockLineageHash":lineage_hash,
         "feeWitnessHash":witness_hash,"feeWitnessCount":witnesses.len(),"feeWitnessIndicesHash":indices_hash,"requiredRuntimeSysvars":required});
     result["derivationHash"] = json!(historical_bank_context_hash(&result)?);
     Ok(result)
