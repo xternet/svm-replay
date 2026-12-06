@@ -15,9 +15,21 @@ pub struct InitializationRequest {
     /// Optional exact finalized parent block to corroborate archive account absence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_block_sha256: Option<Digest>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor_absence_proof: Option<CursorAbsenceProof>,
     pub runtime_binding: Value,
     pub extra_accounts: Vec<String>,
     pub limits: Limits,
+}
+
+/// Exact finalized latest-write cursor and a block that corroborates its zero.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CursorAbsenceProof {
+    pub pubkey: String,
+    pub write_slot: u64,
+    pub cursor_sha256: Digest,
+    pub write_block_sha256: Digest,
 }
 
 pub(in super::super) fn position(block: &Value, after: u64, slot: u64) -> Result<u64, Error> {
@@ -85,7 +97,15 @@ impl InitializationRequest {
             ));
         }
         let block = svm_replay_protocol::parse_json(&raw)?;
-        position(&block, self.after_slot, self.slot)?;
+        let parent = position(&block, self.after_slot, self.slot)?;
+        if let Some(proof) = &self.cursor_absence_proof {
+            history::address(&proof.pubkey, 32)?;
+            if proof.write_slot >= parent {
+                return Err(invalid(
+                    "cursor absence proof must precede the actual parent",
+                ));
+            }
+        }
         svm_replay_protocol::runtime::validate_runtime_binding(&self.runtime_binding)?;
         if self.runtime_binding["targetSlot"] != self.slot {
             return Err(invalid("initialized runtime slot differs"));

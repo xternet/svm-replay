@@ -1,4 +1,4 @@
-use super::super::_6_parent_absence::{coverage, unproved};
+use super::super::_6_parent_absence::{_1_cursor, coverage, unproved};
 use super::*;
 
 pub(in super::super) struct Images {
@@ -8,6 +8,7 @@ pub(in super::super) struct Images {
     pub restart: Value,
     pub migrations: Value,
     pub parent_absence_evidence: Option<Value>,
+    pub cursor_absence_evidence: Option<Value>,
 }
 
 pub(in super::super) fn acquire(
@@ -94,9 +95,23 @@ pub(in super::super) fn acquire(
             account["role"] = json!("programdata");
         }
     }
-    // As for transaction boundaries: an archive null may be excluded data (vote
-    // accounts), so the block itself must show the account empty where it first appears.
-    let parent_absence_evidence = match coverage(&accounts, block, parent, None) {
+    // Archive nulls need a transaction-balance witness, possibly corroborated
+    // by the most recent archived write under an explicit cursor pin.
+    let cursor_absence_evidence = input
+        .cursor_absence_proof
+        .as_ref()
+        .map(|proof| _1_cursor::acquire(proof, history, parent))
+        .transpose()?;
+    let coverage_accounts = _1_cursor::validate(
+        input.cursor_absence_proof.as_ref(),
+        cursor_absence_evidence.as_ref(),
+        &history.sources.observations(),
+        &input.genesis_hash,
+        parent,
+        &accounts,
+        block,
+    )?;
+    let parent_absence_evidence = match coverage(&coverage_accounts, block, parent, None) {
         Ok(()) => None,
         Err(error) if unproved(&error) => {
             let Some(pin) = &input.parent_block_sha256 else {
@@ -104,7 +119,7 @@ pub(in super::super) fn acquire(
             };
             let query = json!({"kind":"block","genesisHash":input.genesis_hash,"slot":parent,"blockEvidenceSha256":pin});
             let value = history.read(&query)?["value"].clone();
-            coverage(&accounts, block, parent, Some((&value, pin)))?;
+            coverage(&coverage_accounts, block, parent, Some((&value, pin)))?;
             Some(value)
         }
         Err(error) => return Err(error),
@@ -155,5 +170,6 @@ pub(in super::super) fn acquire(
         restart,
         migrations,
         parent_absence_evidence,
+        cursor_absence_evidence,
     })
 }

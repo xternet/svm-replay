@@ -43,6 +43,15 @@ pub(in super::super::super) fn validate(packet: &Value) -> Result<Initialization
     {
         return Err(invalid("initialized absent image role differs"));
     }
+    let coverage_accounts = _6_parent_absence::_1_cursor::validate(
+        input.cursor_absence_proof.as_ref(),
+        packet.get("cursorAbsenceEvidence"),
+        observations,
+        &input.genesis_hash,
+        parent,
+        accounts,
+        &block,
+    )?;
     if let Some(evidence) = packet.get("parentAbsenceEvidence") {
         let pin = input
             .parent_block_sha256
@@ -57,9 +66,9 @@ pub(in super::super::super) fn validate(packet: &Value) -> Result<Initialization
                 "parent absence evidence has no exact source witness",
             ));
         }
-        _6_parent_absence::coverage(accounts, &block, parent, Some((evidence, pin)))?;
+        _6_parent_absence::coverage(&coverage_accounts, &block, parent, Some((evidence, pin)))?;
     } else {
-        _6_parent_absence::coverage(accounts, &block, parent, None)?;
+        _6_parent_absence::coverage(&coverage_accounts, &block, parent, None)?;
     }
     let mut seen = BTreeSet::new();
     for account in accounts.iter().chain(std::iter::once(&fixture["clock"])) {

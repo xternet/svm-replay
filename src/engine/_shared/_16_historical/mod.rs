@@ -14,7 +14,7 @@ pub use _7_initialize::{
     execute as execute_initialized_payload, execute_batch as execute_slot_start_batch,
     execute_round_trip as execute_slot_start_round_trip,
     execute_slot_start as execute_slot_start_payload, initialize,
-    prepare as prepare_initialized_slot, InitializationRequest, OrcaRoundTrip,
+    prepare as prepare_initialized_slot, CursorAbsenceProof, InitializationRequest, OrcaRoundTrip,
 };
 pub use _8_backend::{recorded_journal_input, require_journal, serve_backend, JournalFile};
 

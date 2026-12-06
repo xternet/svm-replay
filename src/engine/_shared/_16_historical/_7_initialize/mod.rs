@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use svm_replay_protocol::{Digest, Error, Limits};
 mod _0_request;
 use _0_request::position;
-pub use _0_request::InitializationRequest;
+pub use _0_request::{CursorAbsenceProof, InitializationRequest};
 mod _1_images;
 mod _2_fixture;
 pub use _2_fixture::prepare;
