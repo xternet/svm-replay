@@ -2,10 +2,10 @@ import {writeFile} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import {bounded} from "./io.js";
 import {encodeJson} from "./request.js";
-import type {SignatureOptions} from "./types.js";
+import type {ReplayTargetOptions} from "./types.js";
 
 /** Snapshot inputs into private files; argv limits must not constrain account/program size. */
-export async function materializeSignatureInputs(options:SignatureOptions,directory:string):Promise<SignatureOptions>{
+export async function materializeSignatureInputs(options:ReplayTargetOptions,directory:string):Promise<ReplayTargetOptions>{
     const result={...options};
     for(const field of ["replace","append","overrides","collect"] as const){
         const value=options[field];

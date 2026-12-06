@@ -1,3 +1,4 @@
+use super::super::_2_boundary::Selector;
 use super::*;
 use svm_replay_engine::_1_resolve_runtime::InstalledCatalog;
 use svm_replay_engine::shared::historical::After;
@@ -71,17 +72,13 @@ fn execute_retained(
 ) -> Result<RetainedExecution, Error> {
     let started = Instant::now();
     let limits = options.controls.limits()?;
-    let selector = options
-        .after
-        .as_deref()
-        .map(str::parse::<After>)
-        .transpose()?
-        .or_else(|| options.tx.clone().map(After::Transaction))
-        .ok_or_else(|| Error::new("INVALID_REQUEST", "--tx or --after is required"))?;
-    let payload = options.payload.as_deref().map(inputs::bundle).transpose()?;
-    if let After::Transaction(signature) = &selector {
-        svm_replay_engine::shared::history::address(signature, 64)?;
-    }
+    let selector = Selector::parse(options)?;
+    let payload = if selector.is_exact() {
+        &options.replace
+    } else {
+        &options.payload
+    };
+    let payload = payload.as_deref().map(inputs::bundle).transpose()?;
     output::validate_fields(&options.fields)?;
     let trace = options
         .controls
@@ -99,7 +96,11 @@ fn execute_retained(
     }
     let bundle = |value: &Option<String>| value.as_deref().map(inputs::bundle).transpose();
     let (replacement, overrides, mut what_if) = inputs::variants(
-        bundle(&options.replace)?,
+        if selector.is_exact() {
+            None
+        } else {
+            bundle(&options.replace)?
+        },
         match payload {
             Some(payload) => Some(payload),
             None => bundle(&options.append)?,
@@ -110,7 +111,7 @@ fn execute_retained(
             .map(inputs::overrides)
             .transpose()?,
     )?;
-    if matches!(&selector, After::Slot(_)) {
+    if selector.initializes() {
         if let Some(variant) = &mut what_if {
             variant.mode = svm_replay_protocol::WhatIfMode::Replace;
         }
@@ -144,29 +145,17 @@ fn execute_retained(
         provider_config,
     )?);
     let locating = crate::terminal::Progress::start("Locating transaction and historical runtime");
-    let boundary = match selector {
-        After::Transaction(signature) => Boundary::Transaction(prepare_with_registry(
-            &signature,
-            &provider,
-            &catalog,
-            replacement,
-            overrides,
-            limits.clone(),
-            &registry,
-        )?),
-        After::Slot(after) => {
-            if tracing
-                || !options.controls.bank_input.is_empty()
-                || replacement.is_some()
-                || overrides.is_some()
-            {
-                return Err(Error::new("UNSUPPORTED_INITIALIZED_OPTION",
-                    "slot initialization does not yet accept tracing, external Bank inputs or legacy replacements"));
-            }
-            Boundary::Initialization(svm_replay_engine::_2_prepare_state::source::signature::prepare_initialization_with_registry(
-                after, &provider, &catalog, limits.clone(), &registry)?)
-        }
-    };
+    let exact = selector.is_exact();
+    let boundary = selector.prepare(
+        options,
+        &provider,
+        &catalog,
+        limits.clone(),
+        &registry,
+        replacement,
+        overrides,
+        tracing,
+    )?;
     locating.finish("Historical transaction boundary located");
     let mut inputs: Vec<(Arc<dyn HistoricalSource>, String)> = vec![(provider, "alchemy".into())];
     if let (Some(path), Some(pin)) = (&options.controls.source, &options.controls.source_sha256) {
@@ -196,8 +185,15 @@ fn execute_retained(
         Boundary::Transaction(request) => request,
         Boundary::Initialization(mut request) => {
             request.limits.timeout_ms = controls::remaining(started, &limits)?.as_millis() as u64;
-            let (receipt, hydration) =
-                _1_initialization::run(request, what_if, &config, sources, cancellation, retain)?;
+            let (receipt, hydration) = _1_initialization::run(
+                request,
+                what_if,
+                &config,
+                sources,
+                cancellation,
+                retain,
+                exact,
+            )?;
             replaying.finish("Historical initialization attempt finished");
             return Ok(RetainedExecution {
                 receipt,

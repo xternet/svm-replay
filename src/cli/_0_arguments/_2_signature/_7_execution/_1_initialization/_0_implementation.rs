@@ -7,6 +7,7 @@ pub(in super::super) fn run(
     sources: CompositeSource,
     cancellation: CancellationToken,
     retain: bool,
+    exact: bool,
 ) -> Result<(Value, Option<SessionHydration>), Error> {
     let budget = ExecutionBudget::new(
         Duration::from_millis(request.limits.timeout_ms),
@@ -33,12 +34,14 @@ pub(in super::super) fn run(
         let payload = payload.ok_or_else(|| {
             Error::new(
                 "INVALID_REQUEST",
-                "--after slot requires --payload or session mode",
+                "slot initialization requires a transaction payload or session mode",
             )
         })?;
-        Ok((
-            historical::execute_initialized_payload(request, payload, config, sources, &budget)?,
-            None,
-        ))
+        let receipt = if exact {
+            historical::execute_slot_start_payload(request, payload, config, sources, &budget)?
+        } else {
+            historical::execute_initialized_payload(request, payload, config, sources, &budget)?
+        };
+        Ok((receipt, None))
     }
 }

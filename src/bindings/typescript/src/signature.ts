@@ -5,17 +5,27 @@ import {join,dirname,resolve} from "node:path";
 import {isDeepStrictEqual} from "node:util";
 import {bounded,positive} from "./io.js";
 import {materializeSignatureInputs} from "./signature-input.js";
-import {verifySignatureOutput} from "./signature-output.js";
+import {verifySignatureOutput,verifySlotStartCompletion} from "./signature-output.js";
 import {decodeJson,encodeJson} from "./request.js";
 import type {Execution} from "./process.js";
-import {ReplayError,type SignatureOptions,type SignatureSimulation,type Receipt,type JsonObject,type ProgressEvent} from "./types.js";
+import {ReplayError,type ReplayTargetOptions,type SignatureSimulation,type Receipt,type JsonObject,type ProgressEvent} from "./types.js";
 
-export function signatureArgs(options:SignatureOptions,out:string):string[]{
+export function signatureArgs(options:ReplayTargetOptions,out:string):string[]{
     if("trace" in options)throw new ReplayError("INVALID_REQUEST","use collect instead of the removed signature trace option");
     if(options.alchemyConfig!==undefined&&(options.maxRequests!==undefined||options.maxDownloadBytes!==undefined))
         throw new ReplayError("INVALID_REQUEST","alchemyConfig cannot be combined with maxRequests/maxDownloadBytes");
-    if(!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(options.tx))throw new ReplayError("INVALID_REQUEST","invalid transaction signature");
-    const args=["--tx",options.tx,"--out",out];
+    const args:string[]=[];
+    if(options.slotStart!==undefined){
+        if(!Number.isSafeInteger(options.slotStart)||options.slotStart<1||options.tx!==undefined||
+            options.replace===undefined||options.append!==undefined||options.collect!==undefined||options.bankInputs!==undefined)
+            throw new ReplayError("INVALID_REQUEST","slotStart requires a positive safe slot and a replacement, without tx, append, collect or bankInputs");
+        args.push("--slot-start",String(options.slotStart));
+    }else{
+        if(typeof options.tx!=="string"||!/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(options.tx))
+            throw new ReplayError("INVALID_REQUEST","invalid transaction signature");
+        args.push("--tx",options.tx);
+    }
+    args.push("--out",out);
     if(options.onProgress!==undefined)args.push("--progress");
     const input=(value:unknown)=>{
         if(value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===1&&"path" in value&&typeof value.path==="string")return "@"+resolve(value.path);
@@ -41,7 +51,7 @@ export function signatureArgs(options:SignatureOptions,out:string):string[]{
     }
     return args;
 }
-export async function replaySignature(options:SignatureOptions,binaryHash:string,dataDir:string|undefined,
+export async function replaySignature(options:ReplayTargetOptions,binaryHash:string,dataDir:string|undefined,
     execute:(args:string[],timeout:number,signal?:AbortSignal,alchemy?:boolean,onProgress?:(event:ProgressEvent)=>void)=>Promise<Execution>,bundleArgs:readonly string[]=[]):Promise<SignatureSimulation>{
     const timeout=options.timeoutMs===undefined?900000:options.timeoutMs;positive(timeout,"timeoutMs");
     const directory=await mkdtemp(join(tmpdir(),"svm-signature-"));
@@ -62,7 +72,8 @@ export async function replaySignature(options:SignatureOptions,binaryHash:string
         }
         if(typeof response.savedTo!=="string"||dirname(response.savedTo)!==directory)throw new ReplayError("RECEIPT_INTEGRITY","saved response escaped output directory");
         const full=decodeJson((await bounded(response.savedTo,1024*1024*1024)).toString("utf8")) as JsonObject;
-        if(typeof full.receiptPath!=="string"||full.requestId!==`tx-${options.tx}`||full.implementationSha256!==binaryHash||
+        const requestId=options.slotStart===undefined?`tx-${options.tx}`:`slot-start-${options.slotStart}`;
+        if(typeof full.receiptPath!=="string"||full.requestId!==requestId||full.implementationSha256!==binaryHash||
             full.processOwnerSha256!==binaryHash||full.currentStateFallback!==false)throw new ReplayError("RECEIPT_INTEGRITY","signature receipt identity differs");
         const stored=decodeJson((await bounded(full.receiptPath,16*1024*1024)).toString("utf8")) as unknown as Receipt;
         const comparable=structuredClone(full);delete comparable.receiptPath;delete comparable.result;
@@ -74,7 +85,9 @@ export async function replaySignature(options:SignatureOptions,binaryHash:string
         const receipt={...stored,receiptPath:full.receiptPath};
         const result=await verifySignatureOutput(full,receipt,dirname(full.receiptPath),options.fields===undefined?[]:options.fields,options.maxOutputBytes===undefined?256*1024*1024:options.maxOutputBytes);
         if(receipt.outcome!=="COMPLETED")return {receipt,stderr:execution.stderr,response:full};
-        if(receipt.controlVerification?.status!=="PASS"||receipt.verification?.status!=="PASS"||receipt.output===undefined)throw new ReplayError("RECEIPT_INTEGRITY","completion lacks verification");
+        if(options.slotStart!==undefined)verifySlotStartCompletion(receipt,full.result as JsonObject,options.slotStart);
+        else if(receipt.controlVerification?.status!=="PASS"||receipt.verification?.status!=="PASS"||receipt.output===undefined)
+            throw new ReplayError("RECEIPT_INTEGRITY","completion lacks verification");
         return {receipt,result,stderr:execution.stderr,response:full};
     } finally {await rm(directory,{recursive:true,force:false});}
 }

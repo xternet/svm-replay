@@ -40,3 +40,17 @@ export async function verifySignatureOutput(full:JsonObject,receipt:Receipt,root
     }
     return {...output,path:await confined(root,output.file),bytes:bytes.length};
 }
+
+/** A verified artifact can describe a synthetic result, but never a verified historical fill. */
+export function verifySlotStartCompletion(receipt:Receipt,result:JsonObject,slot:number):void{
+    const boundary=receipt.replayBoundary as JsonObject|undefined;
+    const control=receipt.originalControl as JsonObject|undefined;
+    const bank=receipt.bankInitialization as {verification?:{status?:string}}|undefined;
+    const parent=boundary?.parentSlot;
+    if(receipt.scope!=="slot-start-synthetic-payload/v1"||boundary?.kind!=="slot-start"||boundary.slot!==slot||
+        boundary.transactionIndex!==0||typeof parent!=="number"||!Number.isSafeInteger(parent)||parent<0||parent>=slot||
+        receipt.prefixTransactionsExecuted!==0||control?.status!=="NOT_APPLICABLE"||receipt.verification?.status!=="NOT_APPLICABLE"||
+        bank?.verification?.status!=="INITIALIZED"||result.original!==null||result.prefixTransactionsExecuted!==0||
+        !isDeepStrictEqual(result.replayBoundary,boundary)||!isDeepStrictEqual(result.originalControl,control))
+        throw new ReplayError("RECEIPT_INTEGRITY","slot-start completion differs from the requested initialized boundary");
+}

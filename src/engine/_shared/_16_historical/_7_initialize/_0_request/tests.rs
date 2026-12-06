@@ -102,3 +102,23 @@ fn initialized_request_rejects_archived_transaction_fields_instead_of_ignoring_t
         );
     }
 }
+
+#[test]
+fn exact_slot_boundary_is_before_transaction_zero_and_binds_the_actual_parent() {
+    let mut input = request();
+    let raw = serde_json::to_vec(&json!({"result":{"parentSlot":input.slot-3,"transactions":[]}}))
+        .unwrap();
+    input.raw_block_base64 =
+        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &raw);
+    input.block_sha256 = Digest::of(raw);
+    assert!(
+        input.validate().is_ok(),
+        "a successor request can use an intervening missing slot"
+    );
+    assert!(input.slot_start_boundary().is_err());
+    input.after_slot = input.slot - 3;
+    assert_eq!(
+        json!(input.slot_start_boundary().unwrap()),
+        json!({"kind":"slot-start","slot":input.slot,"parentSlot":input.slot-3,"transactionIndex":0})
+    );
+}

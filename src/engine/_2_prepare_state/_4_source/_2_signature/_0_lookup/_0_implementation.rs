@@ -39,7 +39,7 @@ fn binding(
     Ok((worker.family.clone(), registry.bind(slot, worker)?))
 }
 
-fn raw_block(record: &Value) -> Result<Vec<u8>, Error> {
+pub(in super::super) fn raw_block(record: &Value) -> Result<Vec<u8>, Error> {
     let bytes = record
         .pointer("/provenance/responseBodyBase64")
         .and_then(Value::as_str)
@@ -58,20 +58,38 @@ pub fn prepare_initialization_with_registry(
 ) -> Result<crate::shared::historical::InitializationRequest, Error> {
     limits.validate()?;
     let record = source.discover_next_block(after).map_err(source_error)?;
+    initialization_from_block(
+        &record,
+        after,
+        format!("after-slot-{after}"),
+        catalog,
+        limits,
+        registry,
+    )
+}
+
+pub(in super::super) fn initialization_from_block(
+    record: &Value,
+    after_slot: u64,
+    request_id: String,
+    catalog: &InstalledCatalog,
+    limits: Limits,
+    registry: &Registry,
+) -> Result<crate::shared::historical::InitializationRequest, Error> {
     let slot = record["query"]["slot"]
         .as_u64()
         .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "selected produced slot missing"))?;
     let (family, runtime_binding) = binding(slot, catalog, registry)?;
-    let raw = raw_block(&record)?;
+    let raw = raw_block(record)?;
     let request = crate::shared::historical::InitializationRequest {
         schema: "svm-historical-initialization-request/v1".into(),
-        request_id: format!("after-slot-{after}"),
+        request_id,
         family,
         genesis_hash: record["query"]["genesisHash"]
             .as_str()
             .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "initialization source network missing"))?
             .into(),
-        after_slot: after,
+        after_slot,
         slot,
         raw_block_base64: STANDARD.encode(&raw),
         block_sha256: svm_replay_protocol::Digest::of(&raw),

@@ -1,11 +1,38 @@
 use super::*;
 
 pub fn execute(
+    input: InitializationRequest,
+    payload: WhatIf,
+    config: &Config,
+    sources: CompositeSource,
+    budget: &ExecutionBudget,
+) -> Result<Value, Error> {
+    execute_payload(input, payload, config, sources, budget, false)
+}
+
+/// One-shot simulation from a pinned, initialized Bank; never an archived fill.
+pub fn execute_slot_start(
+    input: InitializationRequest,
+    payload: WhatIf,
+    config: &Config,
+    sources: CompositeSource,
+    budget: &ExecutionBudget,
+) -> Result<Value, Error> {
+    if payload.mode != svm_replay_protocol::WhatIfMode::Replace {
+        return Err(invalid(
+            "slot-start execution requires a replacement payload",
+        ));
+    }
+    execute_payload(input, payload, config, sources, budget, true)
+}
+
+fn execute_payload(
     mut input: InitializationRequest,
     payload: WhatIf,
     config: &Config,
     sources: CompositeSource,
     budget: &ExecutionBudget,
+    exact: bool,
 ) -> Result<Value, Error> {
     payload.validate()?;
     if !payload.state_overrides.is_empty()
@@ -61,6 +88,12 @@ pub fn execute(
                 && (entry.owner.is_some() || entry.lamports.as_deref() == Some("0"))
         })
     });
+    let slot_start = if exact {
+        Some(input.slot_start_boundary()?)
+    } else {
+        None
+    };
+    let diagnostics = exact.then(|| sources.fresh_journal());
     let hydrated =
         SessionHydration::initialized(input.clone(), config.clone(), sources.fresh_journal())?;
     let canonical = initialize(input.clone(), config, sources, budget)?;
@@ -86,16 +119,35 @@ pub fn execute(
         after: false,
     };
     let started = Instant::now();
-    let request =
+    let mut request =
         json!({"requestId":input.request_id,"initialization":descriptor,"payload":payload});
-    let (root, mut receipt, _coordinator) =
-        job::begin_job(&request, config, "initialized-slot-payload/v1")?;
+    let scope = if let Some(boundary) = &slot_start {
+        request["replayBoundary"] = json!(boundary);
+        "slot-start-synthetic-payload/v1"
+    } else {
+        "initialized-slot-payload/v1"
+    };
+    let (root, mut receipt, _coordinator) = job::begin_job(&request, config, scope)?;
+    if slot_start.is_some() {
+        receipt["replayBoundary"] = request["replayBoundary"].clone();
+        receipt["bankInitialization"] = json!({"receiptPath":descriptor.receipt_path,
+            "receiptSha256":descriptor.receipt_sha256,"blockEvidenceSha256":input.block_sha256,
+            "outputSha256":canonical["output"]["sha256"],"verification":canonical["verification"]});
+        receipt["syntheticTransactionSha256s"] = json!(transactions
+            .iter()
+            .map(|wire| { history::data(wire).map(Digest::of) })
+            .collect::<Result<Vec<_>, _>>()?);
+    }
     receipt["worker"] = canonical["worker"].clone();
     receipt["runtime"] = canonical["runtime"].clone();
     if let Some(selection) = canonical.get("runtimeSelection") {
         receipt["runtimeSelection"] = selection.clone();
     }
-    receipt["verification"] = canonical["verification"].clone();
+    receipt["verification"] = if exact {
+        json!({"status":"NOT_APPLICABLE","reason":"synthetic counterfactual, not an archived transaction"})
+    } else {
+        canonical["verification"].clone()
+    };
     receipt["originalControl"] = canonical["originalControl"].clone();
     receipt["reconstructedFromSources"] = json!(true);
     let result = (|| {
@@ -109,6 +161,9 @@ pub fn execute(
         )?
         .with_hydration(hydrated)?;
         let pins = session.pins().clone();
+        if slot_start.is_some() {
+            receipt["prefixTransactionsExecuted"] = json!(0);
+        }
         let states = if payload.state_overrides.is_empty() {
             json!([])
         } else {
@@ -142,11 +197,20 @@ pub fn execute(
         }
         let state = session.request(SessionCommand::State, budget)?;
         session.close()?;
-        Ok(
-            json!({"schema":"svm-initialized-slot-payload-output/v1","original":null,
+        let mut output = json!({"schema":"svm-initialized-slot-payload-output/v1","original":null,
             "originalControl":canonical["originalControl"],"pins":pins,"state":state,
-            "whatIf":{"mode":"replace","stateOverrides":states,"transactions":outputs}}),
-        )
+            "whatIf":{"mode":"replace","stateOverrides":states,"transactions":outputs}});
+        if slot_start.is_some() {
+            output["replayBoundary"] = receipt["replayBoundary"].clone();
+            output["prefixTransactionsExecuted"] = json!(0);
+        }
+        Ok(output)
     })();
+    if let Some(diagnostics) = diagnostics {
+        receipt["sourceDiagnostics"] = match diagnostics.diagnostics() {
+            Ok(value) => value,
+            Err(error) => json!({"status":"ERROR","error":error}),
+        };
+    }
     job::finish_job(result, receipt, &root, started)
 }

@@ -13,14 +13,18 @@ pub(in super::super::super) struct Options {
     #[arg(long, value_name = "SIGNATURE|SLOT", group = "replay_target", help_heading = help::REPLAY,
         requires = "payload", conflicts_with_all = ["tx", "demo", "replace", "append"])]
     pub after: Option<String>,
+    /// Execute a synthetic replacement in the exact produced slot before transaction zero.
+    #[arg(long, value_name = "SLOT", group = "replay_target", help_heading = help::REPLAY,
+        requires = "replace", conflicts_with_all = ["tx", "after", "append", "payload", "demo"])]
+    pub slot_start: Option<String>,
     /// One transaction or an ordered array to execute at --after (JSON or @FILE).
     #[arg(long, value_name = "JSON|@FILE", help_heading = help::WHAT_IF, requires = "after")]
     pub(in super::super) payload: Option<String>,
-    /// Run these transactions instead of it, on the same state (JSON or @FILE).
-    #[arg(long, value_name = "JSON|@FILE", help_heading = help::WHAT_IF, requires = "tx",
+    /// Run these transactions instead of the original or at slot start (JSON or @FILE).
+    #[arg(long, value_name = "JSON|@FILE", help_heading = help::WHAT_IF, requires = "replay_target",
         long_help = "Run these transactions instead of it, on the same historical state, as JSON or\n\
                      @FILE: {\"transactionBase64\": \"...\"}, or an array of them run in order (a bundle,\n\
-                     at most 16). The original still runs first and is checked.")]
+                     at most 16). With --tx, the original still runs first and is checked.")]
     pub(in super::super) replace: Option<String>,
     /// Run these transactions right after it (JSON or @FILE).
     #[arg(long, value_name = "JSON|@FILE", help_heading = help::WHAT_IF, requires = "tx",

@@ -29,6 +29,7 @@ pub(in super::super) fn command() -> clap::Command {
         .override_usage(format!(
             "{name} {LITERAL}tx{LITERAL:#} {PLACEHOLDER}<SIGNATURE>{PLACEHOLDER:#} [OPTIONS]\n       \
              {name} {LITERAL}payload{LITERAL:#} <PAYLOAD> --after <SIGNATURE|SLOT> [OPTIONS]\n       \
+             {name} --slot-start <SLOT> --replace <PAYLOAD> [OPTIONS]\n       \
              {name} {LITERAL}fork{LITERAL:#} --after <SIGNATURE|SLOT> [OPTIONS]\n       \
              {name} {PLACEHOLDER}<COMMAND>{PLACEHOLDER:#} [OPTIONS]"
         ))
@@ -36,6 +37,7 @@ pub(in super::super) fn command() -> clap::Command {
             "{HEADER}Examples:{HEADER:#}\n  svm-replay demo\n  svm-replay tx <SIGNATURE> --human\n  \
              svm-replay tx <SIGNATURE> --state-overrides @state.json\n  \
              svm-replay payload @bundle.json --after <SIGNATURE>\n  \
+             svm-replay --slot-start <SLOT> --replace @swap.json\n  \
              svm-replay fork --after <SLOT>\n\n{DIM}The Alchemy key comes from API_ALCHEMY or a .env file in \
              the current folder.\nMore: https://github.com/xternet/svm-replay{DIM:#}"
         ));

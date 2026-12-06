@@ -32,7 +32,32 @@ pub(in super::super) fn position(block: &Value, after: u64, slot: u64) -> Result
     Ok(parent)
 }
 
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(in super::super) struct SlotStartBoundary {
+    kind: &'static str,
+    slot: u64,
+    parent_slot: u64,
+    transaction_index: u64,
+}
+
 impl InitializationRequest {
+    pub(in super::super) fn slot_start_boundary(&self) -> Result<SlotStartBoundary, Error> {
+        let block = self.validate()?;
+        let parent = position(&block, self.after_slot, self.slot)?;
+        if self.after_slot != parent {
+            return Err(invalid(
+                "slot-start request must be bound to the exact block parent",
+            ));
+        }
+        Ok(SlotStartBoundary {
+            kind: "slot-start",
+            slot: self.slot,
+            parent_slot: parent,
+            transaction_index: 0,
+        })
+    }
+
     pub fn validate(&self) -> Result<Value, Error> {
         self.limits.validate()?;
         history::address(&self.genesis_hash, 32)?;

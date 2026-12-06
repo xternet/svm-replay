@@ -2,6 +2,9 @@
 use serde_json::Value;
 use std::process::{Command, Output};
 
+#[path = "historical/slot_start.rs"]
+mod slot_start;
+
 const SIGNATURE: &str = "1111111111111111111111111111111111111111111111111111111111111111";
 
 #[test]
@@ -60,25 +63,6 @@ fn error(output: Output, code: &str) -> Value {
         .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&output.stderr)));
     assert_eq!(value["error"]["code"], code);
     value
-}
-
-#[test]
-fn after_requires_payload_and_conflicts_with_legacy_target() {
-    let directory = tempfile::tempdir().unwrap();
-    for args in [
-        vec!["--after", "slot:1"],
-        vec!["--payload", "{}"],
-        vec!["--after", "slot:1", "--payload", "{}", "--tx", SIGNATURE],
-        vec!["--after", "slot:1", "--payload", "{}", "--replace", "{}"],
-        vec!["--after", "slot:1", "--payload", "{}", "--append", "{}"],
-        vec!["--after", "slot:1", "--payload", "{}", "--demo"],
-    ] {
-        assert_eq!(
-            invoke(directory.path(), &args).status.code(),
-            Some(2),
-            "{args:?}"
-        );
-    }
 }
 
 #[test]

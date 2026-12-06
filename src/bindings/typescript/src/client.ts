@@ -10,7 +10,7 @@ import {replaySignature} from "./signature.js";
 import {openSession,type HistoricalSession} from "./session.js";
 import {checkLock} from "./lockfile.js";
 import type {ForkAtOptions} from "./session-options.js";
-import type {SignatureOptions,SignatureSimulation,Source} from "./types.js";
+import type {ReplayTargetOptions,SignatureSimulation,Source} from "./types.js";
 import {ReplayError,type ReplayOptions,type SimulateOptions,type Simulation,type Receipt,type JsonObject,type ProgressEvent} from "./types.js";
 
 function response(execution:Execution):Receipt {
@@ -46,8 +46,8 @@ export class Replay {
         if(pin.schema!=="svm-replay-installation-pin/v1"||typeof pin.bundleSha256!=="string")throw new ReplayError("BUNDLE_FORMAT","invalid installation pin");
         return Replay.open({bundlePath:join(root,"bundle.json"),bundleSha256:pin.bundleSha256});
     }
-    /** Same --tx workflow as the CLI, including local .env loading and typed unsupported outcomes. */
-    async replay(options:SignatureOptions):Promise<SignatureSimulation>{
+    /** Same --tx or exact --slot-start workflow as the CLI, with typed unsupported outcomes. */
+    async replay(options:ReplayTargetOptions):Promise<SignatureSimulation>{
         if(options.noCache===undefined&&this.options.cache==="prepared")throw new ReplayError("INVALID_REQUEST","signature replay supports all/off cache; set noCache explicitly");
         const settings={...options,source:options.source===undefined?this.options.source:options.source,
             alchemyConfig:options.alchemyConfig===undefined?this.options.alchemyConfig:options.alchemyConfig,

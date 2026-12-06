@@ -10,7 +10,10 @@ pub fn run() -> (
     let args = public::parse(matches).unwrap_or_else(|e| e.format(&mut command).exit());
     let progress = args.progress.then(|| {
         ProgressJob::stderr(
-            if args.signature.tx.is_some() || args.signature.after.is_some() {
+            if args.signature.tx.is_some()
+                || args.signature.after.is_some()
+                || args.signature.slot_start.is_some()
+            {
                 Phase::LocatingTransaction
             } else {
                 Phase::ResolvingDependencies
@@ -23,11 +26,14 @@ pub fn run() -> (
 fn run_args(mut args: Args) -> Result<Value, Error> {
     let debug = matches!(&args.command, Some(Command::Simulate { debug: true, .. }));
     crate::json_output::configure(args.pretty, args.json || debug);
-    if args.signature.tx.is_some() || args.signature.after.is_some() {
+    if args.signature.tx.is_some()
+        || args.signature.after.is_some()
+        || args.signature.slot_start.is_some()
+    {
         if args.command.is_some() {
             return Err(Error::new(
                 "INVALID_REQUEST",
-                "--tx/--after cannot be combined with a subcommand",
+                "--tx/--after/--slot-start cannot be combined with a subcommand",
             ));
         }
         super::super::super::terminal::configure(args.human);

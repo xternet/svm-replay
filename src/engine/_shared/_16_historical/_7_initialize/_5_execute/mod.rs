@@ -8,4 +8,4 @@ use crate::{
 use std::{path::PathBuf, time::Instant};
 use svm_replay_protocol::WhatIf;
 mod _0_implementation;
-pub use _0_implementation::execute;
+pub use _0_implementation::{execute, execute_slot_start};
