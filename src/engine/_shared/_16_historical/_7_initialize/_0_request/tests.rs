@@ -54,6 +54,7 @@ fn request() -> InitializationRequest {
         raw_block_base64: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &raw),
         block_sha256: Digest::of(raw),
         parent_block_sha256: None,
+        cursor_absence_proof: None,
         runtime_binding: registry.bind(slot, &worker).unwrap(),
         extra_accounts: vec![],
         limits: Limits {

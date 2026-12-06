@@ -1,7 +1,7 @@
 use super::*;
 use std::collections::BTreeMap;
 
-pub(in super::super) fn unproved(error: &Error) -> bool {
+pub(in super::super::super) fn unproved(error: &Error) -> bool {
     error.code == "UNSUPPORTED_HISTORICAL_ACCOUNT"
         && error
             .details
@@ -16,7 +16,7 @@ fn array<'a>(value: &'a Value, label: &str) -> Result<&'a [Value], Error> {
         .ok_or_else(|| Error::new("SOURCE_INTEGRITY", format!("missing {label}")))
 }
 
-pub(in super::super) fn coverage(
+pub(in super::super::super) fn coverage(
     accounts: &[Value],
     target: &Value,
     parent_slot: u64,
@@ -63,16 +63,41 @@ pub(in super::super) fn coverage(
             absent.insert(key, None);
         }
     }
-    // A block-level reward need not appear in transaction post balances.
-    for block in [parent, target] {
-        for reward in array(&block["rewards"], "block rewards")? {
-            let key = reward["pubkey"]
-                .as_str()
-                .ok_or_else(|| invalid("missing reward account key"))?;
-            absent.remove(key);
-        }
+    exclude_rewards(target, &mut absent)?;
+    end_balances(parent, &mut absent)?;
+    let remaining = accounts
+        .iter()
+        .filter(|row| {
+            let Some(key) = row["pubkey"].as_str() else {
+                return true;
+            };
+            !absent.get(key).is_some_and(|last| *last == Some(0))
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    history::assert_account_coverage(&remaining, txs, parent_slot)
+}
+
+pub(in super::super) fn exclude_rewards(
+    block: &Value,
+    absent: &mut BTreeMap<&str, Option<u64>>,
+) -> Result<(), Error> {
+    // Block-level rewards need not appear in transaction post balances.
+    for reward in array(&block["rewards"], "block rewards")? {
+        let key = reward["pubkey"]
+            .as_str()
+            .ok_or_else(|| invalid("missing reward account key"))?;
+        absent.remove(key);
     }
-    for tx in array(&parent["transactions"], "parent transactions")? {
+    Ok(())
+}
+
+pub(in super::super) fn end_balances(
+    block: &Value,
+    absent: &mut BTreeMap<&str, Option<u64>>,
+) -> Result<(), Error> {
+    exclude_rewards(block, absent)?;
+    for tx in array(&block["transactions"], "witness block transactions")? {
         let mut keys = array(
             &tx["transaction"]["message"]["accountKeys"],
             "parent account keys",
@@ -106,15 +131,5 @@ pub(in super::super) fn coverage(
             }
         }
     }
-    let remaining = accounts
-        .iter()
-        .filter(|row| {
-            let Some(key) = row["pubkey"].as_str() else {
-                return true;
-            };
-            !absent.get(key).is_some_and(|last| *last == Some(0))
-        })
-        .cloned()
-        .collect::<Vec<_>>();
-    history::assert_account_coverage(&remaining, txs, parent_slot)
+    Ok(())
 }

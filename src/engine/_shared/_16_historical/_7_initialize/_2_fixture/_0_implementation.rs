@@ -74,5 +74,8 @@ pub fn prepare(input: &InitializationRequest, history: &mut History<'_>) -> Resu
     if let Some(value) = images.parent_absence_evidence {
         packet["parentAbsenceEvidence"] = value;
     }
+    if let Some(value) = images.cursor_absence_evidence {
+        packet["cursorAbsenceEvidence"] = value;
+    }
     Ok(packet)
 }
