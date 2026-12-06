@@ -30,6 +30,13 @@
    boundary probes. Record both positive and negative outcomes, including the
    exact recent-app regression, Alpenglow and December gates, v1, a verified
    landed program error, skipped slots, mismatches and missing historical inputs.
+   Attempt the nearest runtime that can execute even without complete review
+   evidence. Compare the original result with finalized chain evidence. Record
+   the unreviewed runtime label and any missing feature IDs or inputs separately
+   from verification.
+   Use a parent RecentBlockhashes reconstruction only when finalized block
+   hashes or archive evidence establish the required history. Otherwise retain
+   an unsupported outcome with the exact missing input and continue the corpus.
    Run slot-start, replacement, batch and sequence against their own controls.
    Test the default keyless TxLab provider separately from the explicit override
    and preserved offline path. Warm/cold results and native prepared versus
