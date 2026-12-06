@@ -18,6 +18,13 @@ pub(in super::super) enum Command {
         #[arg(long, value_name = "FILE")]
         request: PathBuf,
     },
+    /// Project balances and fund flow from a pinned, verified original replay (offline).
+    FundFlow {
+        #[arg(long, value_name = "FILE")]
+        receipt: PathBuf,
+        #[arg(long = "receipt-sha256", value_name = "SHA256")]
+        sha256: String,
+    },
     /// Replay the bundled example offline (no key or network).
     Demo {
         /// Select the bundled example without prompting.
