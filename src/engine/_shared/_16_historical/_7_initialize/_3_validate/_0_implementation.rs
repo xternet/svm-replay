@@ -35,6 +35,14 @@ pub(in super::super::super) fn validate(packet: &Value) -> Result<Initialization
     let observations = packet["sourceObservations"]
         .as_array()
         .ok_or_else(|| invalid("initialization source journal missing"))?;
+    // Classification only permits absent application images. The fixture
+    // role is not part of the journal's semantic account digest.
+    if accounts
+        .iter()
+        .any(|a| a["presence"] == "absent" && a["role"] != "application")
+    {
+        return Err(invalid("initialized absent image role differs"));
+    }
     if let Some(evidence) = packet.get("parentAbsenceEvidence") {
         let pin = input
             .parent_block_sha256
@@ -50,7 +58,7 @@ pub(in super::super::super) fn validate(packet: &Value) -> Result<Initialization
             ));
         }
         _6_parent_absence::coverage(accounts, &block, parent, Some((evidence, pin)))?;
-    } else if input.parent_block_sha256.is_some() {
+    } else {
         _6_parent_absence::coverage(accounts, &block, parent, None)?;
     }
     let mut seen = BTreeSet::new();
