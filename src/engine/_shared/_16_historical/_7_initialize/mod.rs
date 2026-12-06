@@ -20,6 +20,7 @@ pub(super) use _3_validate::validate;
 mod _4_persist;
 pub use _4_persist::initialize;
 mod _5_execute;
+mod _6_parent_absence;
 pub use _5_execute::{
     execute, execute_batch, execute_round_trip, execute_slot_start, OrcaRoundTrip,
 };

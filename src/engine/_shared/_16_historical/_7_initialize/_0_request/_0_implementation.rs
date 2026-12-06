@@ -12,6 +12,9 @@ pub struct InitializationRequest {
     pub slot: u64,
     pub raw_block_base64: String,
     pub block_sha256: Digest,
+    /// Optional exact finalized parent block to corroborate archive account absence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_block_sha256: Option<Digest>,
     pub runtime_binding: Value,
     pub extra_accounts: Vec<String>,
     pub limits: Limits,

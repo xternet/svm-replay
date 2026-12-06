@@ -35,6 +35,24 @@ pub(in super::super::super) fn validate(packet: &Value) -> Result<Initialization
     let observations = packet["sourceObservations"]
         .as_array()
         .ok_or_else(|| invalid("initialization source journal missing"))?;
+    if let Some(evidence) = packet.get("parentAbsenceEvidence") {
+        let pin = input
+            .parent_block_sha256
+            .as_ref()
+            .ok_or_else(|| invalid("parent absence evidence has no request pin"))?;
+        let hash = Digest::of(format!("m11-source-value/v1\n{evidence}\n"));
+        let query = json!({"kind":"block","genesisHash":input.genesis_hash,"slot":parent,"blockEvidenceSha256":pin});
+        if !observations.iter().any(|o| {
+            o["status"] == "AVAILABLE" && o["query"] == query && o["valueSha256"] == hash.as_str()
+        }) {
+            return Err(invalid(
+                "parent absence evidence has no exact source witness",
+            ));
+        }
+        _6_parent_absence::coverage(accounts, &block, parent, Some((evidence, pin)))?;
+    } else if input.parent_block_sha256.is_some() {
+        _6_parent_absence::coverage(accounts, &block, parent, None)?;
+    }
     let mut seen = BTreeSet::new();
     for account in accounts.iter().chain(std::iter::once(&fixture["clock"])) {
         let id = account["pubkey"]

@@ -68,9 +68,11 @@ pub fn prepare(input: &InitializationRequest, history: &mut History<'_>) -> Resu
             .as_array()
             .ok_or_else(|| invalid("initialized bindings absent"))?,
     )?;
-    Ok(
-        json!({"schema":"svm-historical-initialization-prepared/v1","request":input,
+    let mut packet = json!({"schema":"svm-historical-initialization-prepared/v1","request":input,
         "fixture":fixture,"blockSha256":Digest::of(raw),"sourceObservations":history.sources.observations(),
-        "original":null,"originalControl":{"status":"NOT_APPLICABLE","reason":"no archived transaction is executed at slot initialization"}}),
-    )
+        "original":null,"originalControl":{"status":"NOT_APPLICABLE","reason":"no archived transaction is executed at slot initialization"}});
+    if let Some(value) = images.parent_absence_evidence {
+        packet["parentAbsenceEvidence"] = value;
+    }
+    Ok(packet)
 }
