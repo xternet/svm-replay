@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, rm, symlink } from "node:fs/promises";
+import { cp, mkdtemp, writeFile, rm, symlink } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -44,6 +44,27 @@ test("release pin is mandatory and platform metadata is confined", async () => {
         assert.equal((await inspectRelease(path, pin, "linux-x86_64")).file, "native.tar.gz");
         await assert.rejects(inspectRelease(path, pin, "windows-x86_64"), /not included/);
     } finally { await rm(dir, {recursive:true}); }
+});
+
+test("release manifest version must match the installed SDK package", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "svm-install-version-"));
+    try {
+        for (const name of ["install.mjs", "installation.mjs", "dist"]) {
+            await cp(new URL(`../${name}`, import.meta.url), join(dir, name), {recursive: true});
+        }
+        await writeFile(join(dir, "package.json"), JSON.stringify({type: "module", version: "0.3.0"}));
+        const {inspectRelease: inspect} = await import(pathToFileURL(join(dir, "install.mjs")));
+        const path = join(dir, "release.json");
+        const target = {platform: "linux-x86_64", file: "native.tar.gz",
+            sha256: "1".repeat(64), bundleSha256: "2".repeat(64)};
+        const saved = async version => {
+            const raw = JSON.stringify({version, platforms: [target]});
+            await writeFile(path, raw);
+            return createHash("sha256").update(raw).digest("hex");
+        };
+        assert.deepEqual(await inspect(path, await saved("0.3.0"), target.platform), target);
+        await assert.rejects(inspect(path, await saved("0.2.0"), target.platform), /unsupported release manifest/);
+    } finally { await rm(dir, {recursive: true}); }
 });
 
 // npm installs bin entries as symlinks on Linux and macOS; Windows uses .cmd shims that call the real file.
