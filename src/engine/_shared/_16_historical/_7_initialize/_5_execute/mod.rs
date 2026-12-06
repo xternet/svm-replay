@@ -12,9 +12,13 @@ mod _0_scope;
 use _0_scope::MAX_BATCH;
 use _0_scope::{batch_scope, variant_scope};
 mod _1_run;
-pub use _1_run::{execute, execute_batch, execute_slot_start};
+pub use _1_run::{execute, execute_batch, execute_round_trip, execute_slot_start};
 mod _2_variant;
-use _2_variant::run_variant;
+use _2_variant::{run_variant, VariantMode};
 
 #[cfg(test)]
 mod tests;
+
+mod _3_round_trip;
+
+pub use _3_round_trip::OrcaRoundTrip;

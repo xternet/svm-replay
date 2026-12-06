@@ -1,11 +1,16 @@
 use super::*;
 
+pub(in super::super) struct VariantMode<'a> {
+    pub expected_start: Option<&'a Value>,
+    pub round_trip: Option<&'a OrcaRoundTrip>,
+}
+
 pub(in super::super) fn run_variant(
     descriptor: SessionInput,
     hydrated: SessionHydration,
     payload: &WhatIf,
     original_control: &Value,
-    expected_start: Option<&Value>,
+    mode: VariantMode<'_>,
     config: &Config,
     budget: &ExecutionBudget,
 ) -> Result<Value, Error> {
@@ -21,7 +26,10 @@ pub(in super::super) fn run_variant(
     )?
     .with_hydration(hydrated)?;
     let pins = session.pins().clone();
-    if expected_start.is_some_and(|hash| pins.get("initialStateSha256") != Some(hash)) {
+    if mode
+        .expected_start
+        .is_some_and(|hash| pins.get("initialStateSha256") != Some(hash))
+    {
         return Err(Error::new(
             "SESSION_INITIALIZATION_MISMATCH",
             "batch alternative did not start from the shared Bank",
@@ -42,24 +50,23 @@ pub(in super::super) fn run_variant(
             .ok_or_else(|| invalid("native state override evidence missing"))?
             .clone()
     };
-    let mut outputs = Vec::new();
-    for wire in transactions {
-        let output = session.request(
-            SessionCommand::Send {
-                transaction_base64: wire.clone(),
-                sig_verify: false,
-            },
-            budget,
-        )?;
-        if !output["status"].is_string() || !output["logs"].is_array() {
-            return Err(invalid("native payload execution output malformed").with_details(output));
-        }
-        outputs.push(output);
-    }
+    let (outputs, measured) = if let Some(request) = mode.round_trip {
+        let (outputs, measured) = _3_round_trip::run(&mut session, request, budget)?;
+        (outputs, Some(measured))
+    } else {
+        let outputs = transactions
+            .iter()
+            .map(|wire| _3_round_trip::send(&mut session, wire, budget))
+            .collect::<Result<Vec<_>, _>>()?;
+        (outputs, None)
+    };
     let state = session.request(SessionCommand::State, budget)?;
     session.close()?;
-    let output = json!({"schema":"svm-initialized-slot-payload-output/v1","original":null,
+    let mut output = json!({"schema":"svm-initialized-slot-payload-output/v1","original":null,
             "originalControl":original_control,"pins":pins,"state":state,
             "whatIf":{"mode":"replace","stateOverrides":states,"transactions":outputs}});
+    if let Some(measured) = measured {
+        output["roundTrip"] = measured;
+    }
     Ok(output)
 }

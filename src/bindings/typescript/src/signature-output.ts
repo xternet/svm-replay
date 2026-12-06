@@ -32,19 +32,20 @@ export async function verifySignatureOutput(full:JsonObject,receipt:Receipt,root
 }
 
 /** A verified artifact can describe a synthetic result, but never a verified historical fill. */
-export function verifySlotStartCompletion(receipt:Receipt,result:JsonObject,slot:number,batch=false):void{
+export function verifySlotStartCompletion(receipt:Receipt,result:JsonObject,slot:number,mode:"single"|"batch"|"round-trip"="single"):void{
     const boundary=receipt.replayBoundary as JsonObject|undefined;
     const control=receipt.originalControl as JsonObject|undefined;
     const bank=receipt.bankInitialization as {verification?:{status?:string}}|undefined;
     const parent=boundary?.parentSlot;
-    const scope=batch?"slot-start-independent-batch/v1":"slot-start-synthetic-payload/v1";
+    const scope={single:"slot-start-synthetic-payload/v1",batch:"slot-start-independent-batch/v1",
+        "round-trip":"slot-start-orca-round-trip/v1"}[mode];
     if(receipt.scope!==scope||boundary?.kind!=="slot-start"||boundary.slot!==slot||
         boundary.transactionIndex!==0||typeof parent!=="number"||!Number.isSafeInteger(parent)||parent<0||parent>=slot||
         receipt.prefixTransactionsExecuted!==0||control?.status!=="NOT_APPLICABLE"||receipt.verification?.status!=="NOT_APPLICABLE"||
         bank?.verification?.status!=="INITIALIZED"||result.original!==null||result.prefixTransactionsExecuted!==0||
         !isDeepStrictEqual(result.replayBoundary,boundary)||!isDeepStrictEqual(result.originalControl,control))
         throw new ReplayError("RECEIPT_INTEGRITY","slot-start completion differs from the requested initialized boundary");
-    if(batch){
+    if(mode==="batch"){
         const {variants,initialStateSha256}=result;
         if(typeof initialStateSha256!=="string"||!/^[0-9a-f]{64}$/.test(initialStateSha256)||
             !Array.isArray(variants)||variants.length<1||variants.length>16||variants.some((value,index)=>{
@@ -55,6 +56,22 @@ export function verifySlotStartCompletion(receipt:Receipt,result:JsonObject,slot
                     !Array.isArray(whatIf?.transactions)||whatIf.transactions.length!==1;
             })) throw new ReplayError("RECEIPT_INTEGRITY","batch alternatives do not share the same initialized state");
     }
+    if(mode==="round-trip")verifyRoundTrip(result);
+
+}
+
+function verifyRoundTrip(result:JsonObject):void{
+    const measured=result.roundTrip as JsonObject|undefined;
+    const whatIf=result.whatIf as JsonObject|undefined;
+    const status=measured?.status;
+    const boughtOnly=status==="BUY_FAILED"||status==="NO_BUY_CREDIT";
+    const atLeastAttemptedSell=status==="COMPLETED"||status==="SELL_FAILED"||status==="SELL_AMOUNT_MISMATCH"||status==="NO_SELL_CREDIT";
+    const positiveAtoms=(value:unknown)=>typeof value==="string"&&/^[1-9][0-9]{0,19}$/.test(value);
+    if(measured?.schema!=="svm-orca-classic-round-trip/v1"||(!boughtOnly&&!atLeastAttemptedSell)||
+        !Array.isArray(whatIf?.transactions)||whatIf.transactions.length!==(boughtOnly?1:2)||
+        (atLeastAttemptedSell&&(!positiveAtoms(measured.creditedAtoms)||measured.sellRequestedAtoms!==measured.creditedAtoms))||
+        (status==="COMPLETED"&&(measured.soldAtoms!==measured.creditedAtoms||!positiveAtoms(measured.sellCreditedAtoms))))
+        throw new ReplayError("RECEIPT_INTEGRITY","round-trip outcome differs from the credited and executed amounts");
 }
 
 function selectFields(expected:JsonObject,fields:readonly string[]):void{

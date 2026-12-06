@@ -105,3 +105,46 @@ fn independent_batch_is_slot_start_only_and_has_its_own_validation() {
         .unwrap()
         .contains("independent alternatives"));
 }
+
+#[test]
+fn round_trip_is_slot_start_only_and_validates_before_provider_admission() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path();
+    for args in [
+        vec!["--round-trip", "{}"],
+        vec![
+            "--slot-start",
+            "451500016",
+            "--round-trip",
+            "{}",
+            "--replace",
+            "{}",
+        ],
+        vec![
+            "--slot-start",
+            "451500016",
+            "--round-trip",
+            "{}",
+            "--batch",
+            "[]",
+        ],
+        vec![
+            "--slot-start",
+            "451500016",
+            "--round-trip",
+            "{}",
+            "--state-overrides",
+            "[]",
+        ],
+    ] {
+        assert_eq!(invoke(path, &args).status.code(), Some(2), "{args:?}");
+    }
+    let result = error(
+        invoke(path, &["--slot-start", "451500016", "--round-trip", "{}"]),
+        "INVALID_REQUEST",
+    );
+    assert!(result["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("Orca round-trip request"));
+}

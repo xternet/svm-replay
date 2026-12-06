@@ -49,8 +49,32 @@ test("batch completion rejects a variant forked from a different starting state"
     const initialStateSha256="a".repeat(64);
     const variants=[0,1,2].map(variantIndex=>({variantIndex,pins:{initialStateSha256},whatIf:{transactions:[{status:"ok"}]}}));
     const result={replayBoundary,prefixTransactionsExecuted:0,original:null,originalControl,initialStateSha256,variants};
-    verifySlotStartCompletion(receipt,result,replayBoundary.slot,true);
+    verifySlotStartCompletion(receipt,result,replayBoundary.slot,"batch");
     const bad=structuredClone(result);
     bad.variants[1].pins.initialStateSha256="b".repeat(64);
-    assert.throws(()=>verifySlotStartCompletion(receipt,bad,replayBoundary.slot,true),e=>e.code==="RECEIPT_INTEGRITY");
+    assert.throws(()=>verifySlotStartCompletion(receipt,bad,replayBoundary.slot,"batch"),e=>e.code==="RECEIPT_INTEGRITY");
+});
+
+
+test("same-Bank round trip uses its own selector and refuses other payload or override options",()=>{
+    const roundTrip={path:"/round-trip.json"};
+    assert.deepEqual(signatureArgs({slotStart:451500016,roundTrip},"out"),
+        ["--slot-start","451500016","--out","out","--round-trip","@/round-trip.json"]);
+    for(const input of [{slotStart:1,roundTrip,replace},{slotStart:1,roundTrip,batch:[replace]},
+        {slotStart:1,roundTrip,overrides:[]},{tx:"1".repeat(64),roundTrip}])
+        assert.throws(()=>signatureArgs(input,"out"),e=>e.code==="INVALID_REQUEST");
+});
+
+test("round-trip completion preserves a failed sell and rejects selling a different amount",()=>{
+    const replayBoundary={kind:"slot-start",slot:451500016,parentSlot:451500014,transactionIndex:0};
+    const originalControl={status:"NOT_APPLICABLE"};
+    const receipt={scope:"slot-start-orca-round-trip/v1",replayBoundary,prefixTransactionsExecuted:0,originalControl,
+        verification:originalControl,bankInitialization:{verification:{status:"INITIALIZED"}}};
+    const roundTrip={schema:"svm-orca-classic-round-trip/v1",status:"SELL_FAILED",creditedAtoms:"9007199254740999",
+        sellRequestedAtoms:"9007199254740999"};
+    const result={replayBoundary,prefixTransactionsExecuted:0,original:null,originalControl,
+        whatIf:{transactions:[{status:"ok"},{status:"error"}]},roundTrip};
+    verifySlotStartCompletion(receipt,result,replayBoundary.slot,"round-trip");
+    const wrong={...result,roundTrip:{...roundTrip,sellRequestedAtoms:"9007199254741000"}};
+    assert.throws(()=>verifySlotStartCompletion(receipt,wrong,replayBoundary.slot,"round-trip"),e=>e.code==="RECEIPT_INTEGRITY");
 });

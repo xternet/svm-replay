@@ -34,6 +34,7 @@ fn invocation(name: &'static str, positional: &str, globals: &[clap::Arg]) -> cl
         "after",
         "slot_start",
         "batch",
+        "round_trip",
         "payload",
         "replace",
         "append",

@@ -30,6 +30,10 @@ pub(in super::super::super) struct Options {
     #[arg(long, value_name = "JSON|@FILE", group = "slot_payload", help_heading = help::WHAT_IF,
         requires = "slot_start", conflicts_with = "overrides")]
     pub(in super::super) batch: Option<String>,
+    /// Buy, observe the credited tokens, then sell that exact credit in the same slot-start Bank.
+    #[arg(long, value_name = "JSON|@FILE", group = "slot_payload", help_heading = help::WHAT_IF,
+        requires = "slot_start", conflicts_with = "overrides")]
+    pub(in super::super) round_trip: Option<String>,
     /// Run these transactions right after it (JSON or @FILE).
     #[arg(long, value_name = "JSON|@FILE", help_heading = help::WHAT_IF, requires = "tx",
         conflicts_with = "replace",

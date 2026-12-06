@@ -86,6 +86,20 @@ pub(in super::super::super) fn batch(input: &str) -> Result<Vec<WhatIf>, Error> 
         .collect()
 }
 
+pub(in super::super::super) fn round_trip(
+    input: &str,
+) -> Result<svm_replay_engine::shared::historical::OrcaRoundTrip, Error> {
+    let request: svm_replay_engine::shared::historical::OrcaRoundTrip =
+        serde_json::from_value(json_argument(input)?).map_err(|error| {
+            Error::new(
+                "INVALID_REQUEST",
+                format!("Orca round-trip request: {error}"),
+            )
+        })?;
+    request.validate()?;
+    Ok(request)
+}
+
 /// `--overrides`: 0.1.0-shaped entries stay on the 0.1.0 path; any other field makes them
 /// eth_call-style state overrides.
 #[derive(Clone, Debug, PartialEq)]
