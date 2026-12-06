@@ -16,14 +16,17 @@
    `windows-11-arm`. Verify the actual host, compiler and binary architecture.
    Compile changed workers on each target and preserve unchanged workers' exact
    producer identities. If a target is missing, leave it unqualified.
-3. Use the private 48-case prepared cohort and the independently pinned
-   expected outputs. Keep explicit warning policies distinct from strict
-   parity. Qualify reference/capture parity, affected strategies, SDK and Rust
-   interfaces, clean installer, `doctor` and the no-key offline demo per target.
-   The seven-case public 0.2.0 harness is not the 48-case cohort. Run ordinary
-   replay and one-shot slot-start on both native Windows architectures. Use
-   actual WSL2 for historical persistent-session qualification, and retain
-   separate evidence for the Surfpool/Anchor integration paths.
+3. Use the private 48-case prepared cohort and independently pinned expected
+   outputs on our own Linux hosts. Run reference/capture parity, affected
+   strategies, SDK and Rust interfaces, and the extended replay corpus there.
+   Keep explicit warning policies distinct from strict parity. The seven-case
+   public 0.2.0 harness is not the 48-case cohort. On paid macOS, Windows and
+   Linux ARM64 runners, limit qualification to the native build, installed
+   version, install check and one pinned offline demo. Serialize the jobs, stop
+   on the first failure, and report rounded job time separately from the work
+   completed. A hosted smoke does not qualify ordinary Windows replay,
+   one-shot slot-start or persistent sessions. Use actual WSL2 for historical
+   persistent-session qualification, and retain separate Surfpool/Anchor evidence.
 4. Preselect a finalized successful non-vote transaction for each epoch from
    July 2025 through the frozen finalized tip. Retain independent canonical
    signature/slot evidence and source hashes. Add the archived coverage and
