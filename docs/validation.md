@@ -63,8 +63,9 @@ externally. For a pinned registry override, pass both `--registry` and
 `--registry-sha256`. Keep the copied cache, stdout, stderr and receipts private.
 
 Report the four outcome counts by epoch plus any harness errors. The runner
-records measured wall seconds per CLI attempt, including bundle open, and checks
-success against the pinned catalog and prepared signature/slot. A zero runner
+checks the selected CLI bytes against the bundle before running, records wall
+seconds per attempt, and checks successful receipts against the pinned catalog
+and prepared signature/slot. A zero runner
 exit is a completed measurement, not an all-verified corpus. Measured numbers
 from single controls or retained earlier releases are not release metrics.
 

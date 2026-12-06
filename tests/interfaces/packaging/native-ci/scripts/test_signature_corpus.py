@@ -1,11 +1,35 @@
+import json
 import tempfile
 import unittest
+from argparse import Namespace
 from pathlib import Path
 
-from signature_corpus import classify, selection
+from signature_corpus import classify, run, selection, sha256
 
 
 class SignatureCorpusTests(unittest.TestCase):
+    def test_valid_bundle_rejects_wrong_cli_bytes_before_creating_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            plan, bundle, binary, other, catalog, output = (
+                root / name for name in ('plan.json', 'bundle.json', 'cli', 'other', 'catalog.json', 'out')
+            )
+            plan.write_text(json.dumps({'schema': 'svm-signature-corpus/v1', 'cases': [
+                {'signature': 'abc', 'slot': 432000, 'epoch': 1},
+            ]}))
+            binary.write_bytes(b'candidate coordinator bytes')
+            other.write_bytes(b'different bytes listed elsewhere in the bundle')
+            catalog.write_text('{}')
+            bundle.write_text(json.dumps({'binary': binary.name, 'catalog': catalog.name, 'files': [
+                {'path': path.name, 'sha256': sha256(path)} for path in (binary, other, catalog)
+            ]}))
+            args = Namespace(plan=plan, bundle=bundle, cli=other, output=output, plan_sha256=sha256(plan),
+                             bundle_sha256=sha256(bundle), timeout=1, max_requests=1, seed_cache=None,
+                             registry=None, registry_sha256=None)
+            with self.assertRaisesRegex(ValueError, 'CLI binary digest does not match bundle'):
+                run(args)
+            self.assertFalse(output.exists())
+
     def test_selection_deduplicates_and_counts_epochs_from_slots(self):
         with tempfile.TemporaryDirectory() as root:
             epochs, retained = (Path(root) / name for name in ('epochs.csv', 'retained.csv'))

@@ -88,6 +88,11 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError('plan or bundle pin differs')
     plan = json.loads(args.plan.read_bytes())
     bundle = json.loads(args.bundle.read_bytes())
+    cli = args.cli.resolve(strict=True)
+    binary_pins = [row['sha256'] for row in bundle['files'] if row['path'] == bundle['binary']]
+    binary_sha256 = sha256(cli)
+    if binary_pins != [binary_sha256]:
+        raise ValueError('CLI binary digest does not match bundle')
     catalog_pins = [row['sha256'] for row in bundle['files'] if row['path'] == bundle['catalog']]
     if len(catalog_pins) != 1:
         raise ValueError('bundle must name one pinned catalog')
@@ -109,15 +114,14 @@ def run(args: argparse.Namespace) -> int:
         shutil.copytree(args.seed_cache, data / 'cache')
     rows = []
     epochs: dict[int, Counter] = defaultdict(Counter)
-    cwd = args.cli.resolve().parent
     for index, case in enumerate(plan['cases']):
         stdout, stderr = (output / f'{index:04}.{suffix}' for suffix in ('stdout.json', 'stderr.log'))
-        cmd = [str(args.cli.resolve()), '--bundle', str(args.bundle.resolve()), '--bundle-sha256',
+        cmd = [str(cli), '--bundle', str(args.bundle.resolve()), '--bundle-sha256',
                args.bundle_sha256, '--tx', case['signature'], '--json', '--data-dir', str(data),
                '--timeout', str(args.timeout), '--max-requests', str(args.max_requests), *registry]
         row = dict(case, stdout=stdout.name, stderr=stderr.name)
         try:
-            result = command(cmd, cwd, stderr, args.timeout + 35, os.environ, stdout=stdout)
+            result = command(cmd, cli.parent, stderr, args.timeout + 35, os.environ, stdout=stdout)
             row.update(elapsedSeconds=result['elapsedSeconds'], exitCode=result['exitCode'])
             if result['status'] == 'TIMEOUT':
                 row.update(category='IMPOSSIBLE', errorCode='HARNESS_TIMEOUT')
@@ -140,6 +144,7 @@ def run(args: argparse.Namespace) -> int:
         epochs[case['epoch']][row['category']] += 1
     counts = Counter(row['category'] for row in rows)
     dump(output / 'summary.json', {'planSha256': args.plan_sha256, 'bundleSha256': args.bundle_sha256,
+                                  'binarySha256': binary_sha256,
                                   'registrySha256': args.registry_sha256,
                                   'cases': len(rows), 'counts': counts, 'byEpoch': epochs,
                                   'timeoutSeconds': args.timeout, 'maxRequestsPerCase': args.max_requests,
