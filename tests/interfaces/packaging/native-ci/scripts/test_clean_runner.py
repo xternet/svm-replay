@@ -67,6 +67,27 @@ class CleanRunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             native_install.installer_shells("unknown")
 
+    def test_native_install_requires_exact_reference_and_capture_families(self):
+        legacy = ["v2-2", "v2-3", "v3-0", "v3-1", "v4-0", "v4-1", "v4-2"]
+        current = [*legacy, "v4-4"]
+
+        def doctor(refs, captures):
+            return {"outcome": "COMPLETED", "workers": [{"family": name} for name in refs],
+                    "captureWorkers": [{"worker": {"family": name}} for name in captures]}
+
+        native_install.require_installed_families(doctor(legacy, legacy), "0.2.0")
+        native_install.require_installed_families(doctor(current, reversed(current)), "0.3.0-rc.1")
+        for refs, captures, version in (
+            (current, current, "0.2.0"),
+            (legacy, current, "0.3.0"),
+            (current, legacy, "0.3.0"),
+            (current, [*legacy, "v4-3"], "0.3.0"),
+            (current, [*legacy, "v4-2"], "0.3.0"),
+        ):
+            with self.subTest(refs=refs, captures=captures, version=version):
+                with self.assertRaisesRegex(RuntimeError, "installed worker families"):
+                    native_install.require_installed_families(doctor(refs, captures), version)
+
     def test_legacy_powershell_rebuilds_its_own_module_path(self):
         inherited = {"PSModulePath": "core-only-modules", "Path": "retained-path"}
         self.assertEqual(native_install.installer_environment("powershell.exe", inherited),
