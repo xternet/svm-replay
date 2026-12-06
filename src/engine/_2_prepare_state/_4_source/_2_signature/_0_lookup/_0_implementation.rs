@@ -21,22 +21,18 @@ pub fn prepare(
 
 fn binding(
     slot: u64,
+    genesis: &str,
     catalog: &InstalledCatalog,
     registry: &Registry,
+    required: &[&str],
 ) -> Result<(String, Value), Error> {
-    let profile = registry.profile(slot)?;
-    let worker = catalog
-        .manifest
-        .workers
-        .iter()
-        .find(|worker| worker.executor_source_id == profile.executor_source_id)
-        .ok_or_else(|| {
-            Error::new(
-                "UNSUPPORTED_RUNTIME",
-                "install the runtime required for this slot",
-            )
-        })?;
-    Ok((worker.family.clone(), registry.bind(slot, worker)?))
+    registry.select_installed(slot, genesis, &catalog.manifest.workers, required)
+}
+
+fn genesis(record: &Value) -> Result<&str, Error> {
+    record["query"]["genesisHash"]
+        .as_str()
+        .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "block source network missing"))
 }
 
 pub(in super::super) fn raw_block(record: &Value) -> Result<Vec<u8>, Error> {
@@ -79,16 +75,20 @@ pub(in super::super) fn initialization_from_block(
     let slot = record["query"]["slot"]
         .as_u64()
         .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "selected produced slot missing"))?;
-    let (family, runtime_binding) = binding(slot, catalog, registry)?;
+    let genesis = genesis(record)?;
+    let (family, runtime_binding) = binding(
+        slot,
+        genesis,
+        catalog,
+        registry,
+        &["native-initialized-slot/v1"],
+    )?;
     let raw = raw_block(record)?;
     let request = crate::shared::historical::InitializationRequest {
         schema: "svm-historical-initialization-request/v1".into(),
         request_id,
         family,
-        genesis_hash: record["query"]["genesisHash"]
-            .as_str()
-            .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "initialization source network missing"))?
-            .into(),
+        genesis_hash: genesis.into(),
         after_slot,
         slot,
         raw_block_base64: STANDARD.encode(&raw),
@@ -111,10 +111,7 @@ fn from_block(
     limits: Limits,
 ) -> Result<HistoricalRequest, Error> {
     let raw = raw_block(record)?;
-    let genesis_hash = record["query"]["genesisHash"]
-        .as_str()
-        .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "source network missing"))?
-        .to_owned();
+    let genesis_hash = genesis(record)?.to_owned();
     let request = HistoricalRequest {
         schema: "svm-replay-historical/v1".into(),
         request_id: format!("tx-{signature}"),
@@ -152,9 +149,14 @@ pub fn prepare_with_registry(
     let slot = lookup["slot"]
         .as_u64()
         .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "lookup slot missing"))?;
-    // Keep runtime admission ahead of an otherwise unnecessary block acquisition.
-    let (family, binding) = binding(slot, catalog, registry)?;
     let record = source.discover_block(slot).map_err(source_error)?;
+    let raw = raw_block(&record)?;
+    let required = if needs_v1(&raw, signature)? {
+        &["native-transaction-v1/v1"][..]
+    } else {
+        &[][..]
+    };
+    let (family, binding) = binding(slot, genesis(&record)?, catalog, registry, required)?;
     from_block(
         signature,
         &record,
@@ -164,6 +166,28 @@ pub fn prepare_with_registry(
         overrides,
         limits,
     )
+}
+
+fn needs_v1(raw: &[u8], signature: &str) -> Result<bool, Error> {
+    let block = svm_replay_protocol::parse_json(raw)?;
+    let rows = block["result"]["transactions"]
+        .as_array()
+        .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "full block transactions missing"))?;
+    let mut requires_v1 = false;
+    for tx in rows {
+        requires_v1 |= tx["version"].as_u64() == Some(1);
+        if tx
+            .pointer("/transaction/signatures/0")
+            .and_then(Value::as_str)
+            == Some(signature)
+        {
+            return Ok(requires_v1);
+        }
+    }
+    Err(Error::new(
+        "HISTORICAL_BOUNDARY",
+        "signature missing from finalized block",
+    ))
 }
 
 pub fn prepare_after_slot_with_registry(
@@ -181,7 +205,6 @@ pub fn prepare_after_slot_with_registry(
     let slot = record["query"]["slot"]
         .as_u64()
         .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "selected produced slot missing"))?;
-    let (family, binding) = binding(slot, catalog, registry)?;
     let raw = raw_block(&record)?;
     let block = svm_replay_protocol::parse_json(&raw)?;
     let transactions = block["result"]["transactions"]
@@ -193,6 +216,12 @@ pub fn prepare_after_slot_with_registry(
         .pointer("/transaction/signatures/0")
         .and_then(Value::as_str)
         .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "first archived signature missing"))?;
+    let required = if first["version"].as_u64() == Some(1) {
+        &["native-transaction-v1/v1"][..]
+    } else {
+        &[][..]
+    };
+    let (family, binding) = binding(slot, genesis(&record)?, catalog, registry, required)?;
     let mut request = from_block(
         signature,
         &record,

@@ -182,3 +182,69 @@ fn successful_result_has_no_incomplete_envelope() {
     assert_eq!(receipt["outcome"], "COMPLETED");
     assert!(receipt.get("incomplete").is_none());
 }
+
+#[test]
+fn fallback_runtime_reports_real_original_comparison_separately() {
+    let job = tempfile::tempdir().unwrap();
+    let review = json!({"review":"UNREVIEWED","missingInputs":["WORKER_FEATURE_DICTIONARY"]});
+    let pass = json!({"runtimeSelection":review,"controlVerification":{"status":"PASS","metadataDivergences":[]}});
+    let receipt = finish_job(
+        Ok(json!({"original":{"status":"err"}})),
+        pass,
+        job.path(),
+        Instant::now(),
+    )
+    .unwrap();
+    assert_eq!(receipt["runtimeAssessment"]["review"], "UNREVIEWED");
+    assert_eq!(receipt["runtimeAssessment"]["verification"], "VERIFIED");
+    assert_eq!(receipt["runtimeAssessment"]["execution"], "COMPLETED");
+    assert_eq!(
+        receipt["runtimeAssessment"]["advisoryMissingInputs"],
+        json!(["WORKER_FEATURE_DICTIONARY"])
+    );
+    let job = tempfile::tempdir().unwrap();
+    let mismatch = crate::_4_simulate::control::retain_failure(
+        job.path(),
+        &json!({"original":{"fee":"9"}}),
+        "fee mismatch".into(),
+    )
+    .unwrap();
+    let receipt = finish_job(
+        Err(mismatch),
+        json!({"runtimeSelection":review}),
+        job.path(),
+        Instant::now(),
+    )
+    .unwrap();
+    assert_eq!(receipt["runtimeAssessment"]["verification"], "MISMATCH");
+    assert_eq!(receipt["runtimeAssessment"]["execution"], "COMPLETED");
+    assert_eq!(
+        receipt["runtimeAssessment"]["unverifiedOutput"]["verified"],
+        false
+    );
+
+    let job = tempfile::tempdir().unwrap();
+    let missing = Error::new("UNSUPPORTED_REQUIRED_ACCOUNT", "parent image absent")
+        .with_details(json!({"pubkey":"parent-account","parentSlot":123}));
+    let receipt = finish_job(
+        Err(missing),
+        json!({"runtimeSelection":review}),
+        job.path(),
+        Instant::now(),
+    )
+    .unwrap();
+    assert_eq!(receipt["runtimeAssessment"]["verification"], "NOT_RUN");
+    assert_eq!(
+        receipt["runtimeAssessment"]["blockingInput"]["pubkey"],
+        "parent-account"
+    );
+
+    let warned = json!({"runtimeSelection":review,"controlVerification":{"status":"PASS",
+        "metadataDivergences":[{"computeUnitDelta":1}]}});
+    let output = tempfile::tempdir().unwrap();
+    let receipt = finish_job(Ok(json!({})), warned, output.path(), Instant::now()).unwrap();
+    assert_eq!(
+        receipt["runtimeAssessment"]["verification"],
+        "NOT_VERIFIABLE"
+    );
+}

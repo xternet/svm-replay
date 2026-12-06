@@ -43,6 +43,15 @@ export interface IncompleteEvidence {
     complete: false; estimated: false; requestedReplayVerified: false;
     originalControlVerified: boolean; input: JsonObject; available: JsonObject; meaning: string;
 }
+/** Selection provenance is independent of historical comparison for this execution. */
+export interface RuntimeAssessment {
+    review: "UNREVIEWED";
+    verification: "VERIFIED" | "MISMATCH" | "NOT_VERIFIABLE" | "NOT_RUN";
+    execution: "COMPLETED" | "NOT_COMPLETED";
+    advisoryMissingInputs: string[];
+    blockingInput: JsonObject | null;
+    unverifiedOutput: (Artifact & {verified: false}) | null;
+}
 export interface Receipt {
     schema: string; outcome: Outcome; requestId?: string; requestIdentity?: string;
     implementationSha256?: string; processOwnerSha256?: string; currentStateFallback?: boolean;
@@ -51,6 +60,10 @@ export interface Receipt {
     incomplete?: IncompleteEvidence;
     /** The runtime that executed the job by official name (0.2.0 and later); null for an unpinned executor. */
     runtime?: RuntimeIdentity | null;
+    /** Worker choice and any advisory feature inventory omissions. */
+    runtimeSelection?: JsonObject;
+    /** Original comparison for a fallback runtime, even if a later variant failed. */
+    runtimeAssessment?: RuntimeAssessment;
     [key: string]: unknown;
 }
 export interface Source {path: string; sha256: string}

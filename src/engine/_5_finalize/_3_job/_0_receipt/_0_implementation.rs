@@ -84,9 +84,36 @@ pub(crate) fn finish_job(
                 .map_err(|e| Error::new("OUTPUT_JSON", e.to_string()))?;
         }
     }
+    if receipt["runtimeSelection"]["review"] == "UNREVIEWED" {
+        receipt["runtimeAssessment"] = runtime_assessment(&receipt);
+    }
     receipt["elapsedMs"] = json!(started.elapsed().as_millis());
     write_json(&job.join("receipt.json"), &receipt)?;
     // Location is a convenience field, not part of the immutable semantic receipt.
     receipt["receiptPath"] = json!(job.join("receipt.json"));
     Ok(receipt)
+}
+
+fn runtime_assessment(receipt: &Value) -> Value {
+    let selection = &receipt["runtimeSelection"];
+    let check = &receipt["controlVerification"];
+    let retained = &receipt["incomplete"]["available"]["unverifiedOutput"];
+    let compared = check["status"] == "PASS";
+    let diverged = check
+        .get("metadataDivergences")
+        .is_some_and(|values| !values.as_array().is_some_and(Vec::is_empty));
+    let execution_completed = compared || retained.is_object() || receipt["outcome"] == "COMPLETED";
+    let verification = if compared && !diverged {
+        "VERIFIED"
+    } else if retained.is_object() && receipt["outcome"] == "MISMATCH" {
+        "MISMATCH"
+    } else if execution_completed {
+        "NOT_VERIFIABLE"
+    } else {
+        "NOT_RUN"
+    };
+    json!({"review":"UNREVIEWED","verification":verification,
+        "execution":if execution_completed {"COMPLETED"} else {"NOT_COMPLETED"},
+        "advisoryMissingInputs":selection["missingInputs"],
+        "blockingInput":receipt["incomplete"]["input"],"unverifiedOutput":retained})
 }
