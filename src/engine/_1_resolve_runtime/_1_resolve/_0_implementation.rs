@@ -179,5 +179,25 @@ pub fn fixture_capabilities(
             "data-only SlotHashes requires proven-slot-hashes-cache/v1",
         ));
     }
+    const TX_V1: &str = "native-transaction-v1/v1";
+    if !capabilities.iter().any(|capability| capability == TX_V1) {
+        let target = &fixture["target"];
+        // The historical control uses only the target and selected prefix.
+        // Omitted block transactions cannot require a capability.
+        let wires = target.get("transactionBase64").into_iter().chain(
+            target["prefixTransactionsBase64"]
+                .as_array()
+                .into_iter()
+                .flatten(),
+        );
+        for wire in wires.filter_map(serde_json::Value::as_str) {
+            if svm_replay_protocol::transaction::decode(wire)?["version"] == 1 {
+                return Err(problem(
+                    "UNSUPPORTED_TRANSACTION_VERSION",
+                    "the target or selected prefix requires a worker with native-transaction-v1/v1",
+                ));
+            }
+        }
+    }
     Ok(())
 }

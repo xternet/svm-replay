@@ -168,20 +168,19 @@ pub fn prepare_with_registry(
     )
 }
 
-fn needs_v1(raw: &[u8], signature: &str) -> Result<bool, Error> {
+pub(super) fn needs_v1(raw: &[u8], signature: &str) -> Result<bool, Error> {
     let block = svm_replay_protocol::parse_json(raw)?;
     let rows = block["result"]["transactions"]
         .as_array()
         .ok_or_else(|| Error::new("SOURCE_INTEGRITY", "full block transactions missing"))?;
-    let mut requires_v1 = false;
+    // Earlier block transactions may not be part of the selected dependency prefix.
     for tx in rows {
-        requires_v1 |= tx["version"].as_u64() == Some(1);
         if tx
             .pointer("/transaction/signatures/0")
             .and_then(Value::as_str)
             == Some(signature)
         {
-            return Ok(requires_v1);
+            return Ok(tx["version"].as_u64() == Some(1));
         }
     }
     Err(Error::new(
