@@ -17,7 +17,9 @@
    Compile changed workers on each target and preserve unchanged workers' exact
    producer identities. If a target is missing, leave it unqualified.
 3. Use the private 48-case prepared cohort and independently pinned expected
-   outputs on our own Linux hosts. Run reference/capture parity, affected
+   outputs on our own Linux hosts. The [prepared corpus runner](../tests/interfaces/packaging/native-ci/scripts/prepared_corpus.py)
+   uses an existing pinned bundle and a pinned case manifest, without rebuilding
+   workers. Run reference/capture parity, affected
    strategies, SDK and Rust interfaces, and the extended replay corpus there.
    Keep explicit warning policies distinct from strict parity. The seven-case
    public 0.2.0 harness is not the 48-case cohort. On paid macOS, Windows and
