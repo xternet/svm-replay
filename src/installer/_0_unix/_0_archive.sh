@@ -10,12 +10,17 @@ download() {
     curl --fail --location --silent --show-error --proto '=https' \
         --connect-timeout 20 --max-time 1800 "$1" -o "$2" || fail "download failed: $1"
 }
+require_linux_glibc() {
+    printf '%s\n' "$1" | awk '$1=="glibc" && $2 ~ /^[0-9]+\.[0-9]+(\.[0-9]+)?$/ {
+        split($2,v,"."); if(v[1]+0>2 || (v[1]+0==2 && v[2]+0>=35)) exit 0
+    } {exit 1}' || fail 'GNU libc >= 2.35 required'
+}
 native_platform() {
     case "$(uname -m)" in x86_64|amd64) cpu=x86_64;; arm64|aarch64) cpu=aarch64;; *) fail 'unsupported CPU';; esac
     case "$(uname -s)" in
         Linux)
-            libc=$(getconf GNU_LIBC_VERSION) || fail 'GNU libc >= 2.39 required'
-            printf '%s\n' "$libc" | awk '$1=="glibc" {split($2,v,"."); if(v[1]>2 || (v[1]==2 && v[2]>=39)) exit 0} {exit 1}' || fail 'GNU libc >= 2.39 required'
+            libc=$(getconf GNU_LIBC_VERSION) || fail 'GNU libc >= 2.35 required'
+            require_linux_glibc "$libc"
             printf 'linux-%s\n' "$cpu" ;;
         Darwin) printf 'macos-%s\n' "$cpu" ;;
         *) fail 'unsupported OS (use the PowerShell installer on Windows)' ;;

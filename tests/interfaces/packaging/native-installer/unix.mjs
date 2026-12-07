@@ -15,6 +15,20 @@ function refused(f,result,pattern){
     assert.deepEqual(readdirSync(f.temp),[],"private temporary files must be removed");
 }
 
+test("online Linux installer admits the qualified GNU libc 2.35 floor",unix,()=>{
+    const helper=join(root,"src/installer/_0_unix/_0_archive.sh");
+    const probe=version=>spawnSync("sh",["-c",'. "$1"; require_linux_glibc "$2"',"sh",helper,version],{encoding:"utf8"});
+    for(const version of ["glibc 2.35","glibc 2.35.0","glibc 2.39"]) {
+        const result=probe(version);
+        assert.equal(result.status,0,`${version}: ${result.stderr}`);
+    }
+    for(const version of ["glibc 2.34","glibc 2.9","musl 2.39","glibc malformed"]) {
+        const result=probe(version);
+        assert.equal(result.status,1,version);
+        assert.match(result.stderr,/GNU libc >= 2.35 required/);
+    }
+});
+
 test("native installer help needs no compiler or package manager",unix,t=>{
     const f=fixture(t),r=run(f,["--help"]);
     assert.equal(r.status,0,r.stderr);
