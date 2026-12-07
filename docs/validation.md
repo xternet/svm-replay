@@ -17,7 +17,9 @@
    Compile changed workers on each target and preserve unchanged workers' exact
    producer identities. If a target is missing, leave it unqualified.
 3. Use the private 48-case prepared cohort and independently pinned expected
-   outputs on our own Linux hosts. Run reference/capture parity, affected
+   outputs on our own Linux hosts. The [prepared corpus runner](../tests/interfaces/packaging/native-ci/scripts/prepared_corpus.py)
+   uses an existing pinned bundle and a pinned case manifest, without rebuilding
+   workers. Run reference/capture parity, affected
    strategies, SDK and Rust interfaces, and the extended replay corpus there.
    Keep explicit warning policies distinct from strict parity. The seven-case
    public 0.2.0 harness is not the 48-case cohort. On paid macOS, Windows and
@@ -76,7 +78,9 @@ externally. For a pinned registry override, pass both `--registry` and
 Report the four outcome counts by epoch plus any harness errors. The runner
 checks the selected CLI bytes against the bundle before running, records wall
 seconds per attempt, and checks successful receipts against the pinned catalog
-and prepared signature/slot. A zero runner
+and prepared signature/slot. Each case row preserves reported runtime review,
+blocking inputs and uncatalogued feature IDs separately from its verification
+category. A zero runner
 exit is a completed measurement, not an all-verified corpus. Measured numbers
 from single controls or retained earlier releases are not release metrics.
 
@@ -98,7 +102,9 @@ Windows persistent-session limitation.
   `BUILD-PROVENANCE.json`, `SHA256SUMS`, the npm tarball and all four locked Cargo
   packages. Read back the source, compiler, bundle, catalog and worker digests.
   Recompute archive digests and sizes from their bytes, and run fresh consumer
-  installs on the selected artifacts. Do not copy private review manifests,
+  installs on the selected artifacts. The [release metadata readback](../tests/interfaces/packaging/native-ci/scripts/release_readback.py)
+  distinguishes checks of platform metadata from checks of archive bytes.
+  Do not copy private review manifests,
   provider data or local build paths into the upload set.
 - Inventory version surfaces before assigning bumps. Check root Cargo workspace
   and dependency pins plus `Cargo.lock`, TypeScript package and lock, npm
