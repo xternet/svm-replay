@@ -76,7 +76,9 @@ externally. For a pinned registry override, pass both `--registry` and
 Report the four outcome counts by epoch plus any harness errors. The runner
 checks the selected CLI bytes against the bundle before running, records wall
 seconds per attempt, and checks successful receipts against the pinned catalog
-and prepared signature/slot. A zero runner
+and prepared signature/slot. Each case row preserves reported runtime review,
+blocking inputs and uncatalogued feature IDs separately from its verification
+category. A zero runner
 exit is a completed measurement, not an all-verified corpus. Measured numbers
 from single controls or retained earlier releases are not release metrics.
 

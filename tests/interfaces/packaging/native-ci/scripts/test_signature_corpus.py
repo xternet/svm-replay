@@ -4,7 +4,7 @@ import unittest
 from argparse import Namespace
 from pathlib import Path
 
-from signature_corpus import classify, run, selection, sha256
+from signature_corpus import classify, receipt_fields, run, selection, sha256
 
 
 class SignatureCorpusTests(unittest.TestCase):
@@ -60,6 +60,27 @@ class SignatureCorpusTests(unittest.TestCase):
                          'IMPOSSIBLE')
         self.assertEqual(classify({'outcome': 'MISMATCH', 'error': {'code': 'MISMATCH'}}), 'MISMATCH')
         self.assertEqual(classify({'outcome': 'COMPLETED', 'verification': check}), 'HARNESS_ERROR')
+
+    def test_receipt_rows_keep_review_and_input_evidence_separate_from_verification(self):
+        check = {'status': 'PASS', 'metadataDivergences': []}
+        runtime = {'review': 'UNREVIEWED', 'advisoryMissingInputs': ['feature snapshot']}
+        completed = {'outcome': 'COMPLETED', 'verification': check, 'controlVerification': check,
+                     'currentStateFallback': False, 'runtimeAssessment': runtime,
+                     'runtimeSelection': {'uncataloguedActiveFeatureIds': ['unknown-feature'], 'missingInputs': []}}
+        report = receipt_fields(completed)
+        self.assertEqual(report['category'], 'VERIFIED')
+        self.assertEqual(report['runtimeAssessment'], runtime)
+        self.assertEqual(report['uncataloguedActiveFeatureIds'], ['unknown-feature'])
+        self.assertEqual(report['runtimeSelectionMissingInputs'], [])
+        blocking = {'slot': 1, 'pubkey': 'exact-account'}
+        refused = receipt_fields({'outcome': 'UNSUPPORTED', 'error': {'code': 'UNSUPPORTED_HISTORICAL_ACCOUNT'},
+                                  'runtimeAssessment': {**runtime, 'blockingInput': blocking}})
+        self.assertEqual(refused['category'], 'IMPOSSIBLE')
+        self.assertEqual(refused['runtimeAssessment']['blockingInput'], blocking)
+        self.assertEqual(refused['errorCode'], 'UNSUPPORTED_HISTORICAL_ACCOUNT')
+        older = receipt_fields({'outcome': 'UNSUPPORTED', 'error': {'code': 'SOURCE_UNAVAILABLE'}})
+        self.assertNotIn('runtimeAssessment', older)
+        self.assertNotIn('uncataloguedActiveFeatureIds', older)
 
 
 if __name__ == '__main__':

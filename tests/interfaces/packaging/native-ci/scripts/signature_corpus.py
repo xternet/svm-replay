@@ -60,6 +60,21 @@ def classify(receipt: dict) -> str:
     return 'NOT_VERIFIABLE'
 
 
+def receipt_fields(receipt: dict) -> dict:
+    row = {'category': classify(receipt), 'outcome': receipt['outcome']}
+    if receipt.get('error'):
+        row['errorCode'] = receipt['error']['code']
+    if receipt.get('runtimeAssessment') is not None:
+        row['runtimeAssessment'] = receipt['runtimeAssessment']
+    selected = receipt.get('runtimeSelection')
+    if selected is not None:
+        if 'uncataloguedActiveFeatureIds' in selected:
+            row['uncataloguedActiveFeatureIds'] = selected['uncataloguedActiveFeatureIds']
+        if 'missingInputs' in selected:
+            row['runtimeSelectionMissingInputs'] = selected['missingInputs']
+    return row
+
+
 def sha256(path: Path) -> str:
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -127,9 +142,7 @@ def run(args: argparse.Namespace) -> int:
                 row.update(category='IMPOSSIBLE', errorCode='HARNESS_TIMEOUT')
             else:
                 receipt = json.loads(stdout.read_bytes())
-                row.update(category=classify(receipt), outcome=receipt['outcome'])
-                if receipt.get('error'):
-                    row['errorCode'] = receipt['error']['code']
+                row.update(receipt_fields(receipt))
                 if receipt['outcome'] == 'COMPLETED':
                     if receipt['catalogSha256'] != catalog_pins[0]:
                         raise ValueError('receipt catalog does not match bundle')
