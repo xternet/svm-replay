@@ -98,7 +98,9 @@ Windows persistent-session limitation.
   `BUILD-PROVENANCE.json`, `SHA256SUMS`, the npm tarball and all four locked Cargo
   packages. Read back the source, compiler, bundle, catalog and worker digests.
   Recompute archive digests and sizes from their bytes, and run fresh consumer
-  installs on the selected artifacts. Do not copy private review manifests,
+  installs on the selected artifacts. The [release metadata readback](../tests/interfaces/packaging/native-ci/scripts/release_readback.py)
+  distinguishes checks of platform metadata from checks of archive bytes.
+  Do not copy private review manifests,
   provider data or local build paths into the upload set.
 - Inventory version surfaces before assigning bumps. Check root Cargo workspace
   and dependency pins plus `Cargo.lock`, TypeScript package and lock, npm
