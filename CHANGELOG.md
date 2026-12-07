@@ -10,10 +10,11 @@
   one-shot synthetic execution before a produced slot's first transaction.
   Historical block-start replay is not part of this release.
 - Verify 345 of 372 frozen historical cases exactly on Linux x86_64.
-  Do not count the hosted build/install/replay smoke as a corpus run.
+  The five hosted native targets passed a separate build, install and
+  single-case offline smoke.
   No Intel macOS prebuilt is planned for 0.3.0.
   See [validation](docs/validation.md#030-candidate) and the
-  [draft release notes](docs/release-notes-0.3.0.md).
+  [release notes](docs/release-notes-0.3.0.md).
 
 ## 0.2.0
 

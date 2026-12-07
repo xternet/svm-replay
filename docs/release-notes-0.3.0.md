@@ -1,6 +1,6 @@
 # SVM Replay 0.3.0 release notes
 
-**Draft.** No 0.3.0 packages or native downloads are published.
+0.3.0 has not been published.
 
 SVM Replay now supports the Agave 4.4.1 reference and capture pair. Historical
 replay can use block-bound fee evidence on post-Alpenglow blocks without vote
@@ -19,8 +19,8 @@ On frozen Linux x86_64, 345 of 372 historical cases matched exactly, including
 checks cover a fresh installation and one pinned offline replay, not that corpus.
 See [validation](validation.md#030-candidate) for the matrix and evidence.
 
-The planned native builds are Linux x86_64/ARM64, macOS Apple Silicon, and Windows
-x64/ARM64. There is no 0.3.0 Intel macOS prebuilt. On Intel macOS, build the
-coordinator and matching runtime workers from source. The SDK and Cargo packages
+Frozen native build and offline smoke passed on Linux x86_64/ARM64, macOS Apple
+Silicon, and Windows x64/ARM64. There is no 0.3.0 Intel macOS prebuilt. On Intel
+macOS, build the coordinator and matching runtime workers from source. The SDK and Cargo packages
 do not include those workers. For persistent historical sessions on Windows,
 use WSL2 with a Linux bundle.

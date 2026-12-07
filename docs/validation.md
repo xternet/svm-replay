@@ -27,17 +27,17 @@ The [five-target qualification run](https://github.com/xternet/svm-replay/action
 uses workflow commit `fdec406` over frozen product source `20887b0`.
 Its artifacts identify as 0.2.0 because the product version is cut separately.
 The gate is a native build, fresh installation, version check, offline demo, and
-one pinned Jupiter replay at slot 478172519, transaction 15. The sealed expected
-output includes 6,000 lamports, 81,465 execution CU and matching original and
-control replays. A smoke is not a full historical test or a Windows session test.
+one pinned Jupiter replay at slot 478172519, transaction 15. All five targets matched the sealed
+expected output: 6,000 lamports, 81,465 execution CU, 33 complete trace events,
+and matching original and control replays with no current-state fallback. A smoke is not a full historical test or a Windows session test.
 
 | Target | Runner | Frozen candidate evidence |
 | --- | --- | --- |
-| Linux x86_64 | `ubuntu-22.04` | Qualification pending |
-| Linux ARM64 | `ubuntu-22.04-arm` | Qualification pending |
-| macOS ARM64 | `macos-15` | Qualification pending |
-| Windows x64 | `windows-2025` | Qualification pending |
-| Windows ARM64 | `windows-11-arm` | Qualification pending |
+| Linux x86_64 | `ubuntu-22.04` | Build and offline smoke passed |
+| Linux ARM64 | `ubuntu-22.04-arm` | Build and offline smoke passed |
+| macOS ARM64 | `macos-15` | Build and offline smoke passed |
+| Windows x64 | `windows-2025` | Build and offline smoke passed |
+| Windows ARM64 | `windows-11-arm` | Build and offline smoke passed |
 | macOS Intel | Not scheduled | No 0.3.0 prebuilt. Build the coordinator and matching workers from source. |
 
 Linux bundles retain the Ubuntu 22.04/glibc 2.35 baseline. Stateful historical
@@ -80,7 +80,7 @@ category. A zero runner
 exit is a completed measurement, not an all-verified corpus. Measured numbers
 from single controls or retained earlier releases are not release metrics.
 
-See the [draft release notes](release-notes-0.3.0.md) for user-facing changes,
+See the [release notes](release-notes-0.3.0.md) for user-facing changes,
 limits, and the difference between qualification and publication.
 
 ### Package and publication readback
