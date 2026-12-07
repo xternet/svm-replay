@@ -20,23 +20,34 @@ test("native installer entries stay thin and use numbered platform owners",()=>{
     }
 });
 
-test("the default quick start is a native install followed by a real demo",()=>{
+test("the first quick-start example replays a transaction without provider flags",()=>{
     const readme=readFileSync(join(root,"README.md"),"utf8").replace(/\r\n/g,"\n");
-    const section=readme.split("## Quick start\n")[1].split("\n## ")[0];
-    assert.match(section,/curl -fsSL https:\/\/raw\.githubusercontent\.com\/xternet\/svm-replay\/v0\.2\.0\/install\.sh \| sh/);
-    assert.match(section,/svm-replay demo/);
-    assert.match(section,/no (?:Node\.js|Node)/i);
-    const commands=section.match(/```sh\n([\s\S]*?)```/)[1];
+    const example=readme.match(/```(\w+)\n([\s\S]*?)```/);
+    assert.ok(example,"the README needs a replay example");
+    assert.equal(example[1],"sh");
+    assert.match(example[2].trim(),/^svm-replay --tx [1-9A-HJ-NP-Za-km-z]{64,88}$/);
+});
+
+test("the README shows version-matched native installers and offline demos",()=>{
+    const readme=readFileSync(join(root,"README.md"),"utf8").replace(/\r\n/g,"\n");
+    const {version}=JSON.parse(readFileSync(join(root,"src/bindings/typescript/package.json"),"utf8"));
+    const base=`https://raw.githubusercontent.com/xternet/svm-replay/v${version}`;
+    const install=readme.split(`## Install ${version}\n`)[1];
+    assert.ok(install,"the README needs the current release install section");
+    const section=install.split("\n## ")[0];
+    const commands=section.match(/```sh\n([\s\S]*?)```/)?.[1];
+    assert.ok(commands,"Unix needs its own native installer commands");
+    assert.ok(commands.includes(`curl -fsSL ${base}/install.sh | sh`));
+    assert.match(commands,/svm-replay demo/);
     assert.doesNotMatch(commands,/npm install|cargo (?:install|add)/);
     const windows=section.match(/```powershell\n([\s\S]*?)```/)?.[1];
     assert.ok(windows,"Windows PowerShell needs its own quick-start commands");
-    assert.match(windows,/https:\/\/raw\.githubusercontent\.com\/xternet\/svm-replay\/v0\.2\.0\/install\.ps1/);
+    assert.ok(windows.includes(`${base}/install.ps1`));
     assert.match(windows,/\$env:LOCALAPPDATA\\svm-replay\\bin/);
     assert.match(windows,/svm-replay demo/);
     assert.doesNotMatch(windows,/ExecutionPolicy|Unblock-File|npm install|cargo (?:install|add)/);
-    const sdkNote=section.split("\n").find(line=>line.startsWith("<sub>SDKs"));
-    assert.ok(sdkNote,"SDK installation belongs in one secondary line");
-    assert.match(sdkNote,/npm install @xternet\/svm-replay/);
-    assert.match(sdkNote,/cargo add svm-replay-engine/);
-    assert.match(sdkNote,/native bundle required/);
+    assert.match(section,/offline demo require neither a compiler nor an API key/);
+    assert.ok(section.includes(`npm install @xternet/svm-replay@${version}`));
+    assert.ok(section.includes(`cargo add svm-replay-engine@${version}`));
+    assert.match(section,/with a matching native bundle/);
 });
