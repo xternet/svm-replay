@@ -11,10 +11,10 @@ from release_archive import digest
 PLATFORMS = {f"{os}-{arch}" for os in ("linux", "macos", "windows") for arch in ("x86_64", "aarch64")}
 
 
-def index(data: dict) -> dict:
+def index(data: dict, platforms: set[str]) -> dict:
     rows = data["platforms"]
     mapped = {row["platform"]: row for row in rows}
-    if len(rows) != len(PLATFORMS) or mapped.keys() != PLATFORMS:
+    if len(rows) != len(platforms) or mapped.keys() != platforms:
         raise ValueError("release platform matrix differs")
     return mapped
 
@@ -41,9 +41,11 @@ def readback(root: Path, checksums_sha256: str, version: str, source: str, targe
     if (release["version"] != version or provenance["version"] != version
             or provenance["reviewedSourceCommit"] != source):
         raise ValueError("release version or reviewed source differs")
-    selection, producers = index(release), index(provenance)
+    # 0.3.0 has no Intel Mac prebuilt. Retain the historical matrix for 0.2.0.
+    platforms = PLATFORMS - {"macos-x86_64"} if version == "0.3.0" else PLATFORMS
+    selection, producers = index(release, platforms), index(provenance, platforms)
     checked = set(targets)
-    if len(targets) != len(checked) or not checked <= PLATFORMS:
+    if len(targets) != len(checked) or not checked <= platforms:
         raise ValueError("unsupported or duplicate archive verification target")
     pins = {}
     for target, row in sorted(selection.items()):
@@ -65,7 +67,7 @@ def readback(root: Path, checksums_sha256: str, version: str, source: str, targe
                         "workerProducerRun": producer["workerProducerRun"]}
     return {"scope": "release metadata and selected archive bytes only", "version": version,
             "reviewedSourceCommit": source, "checksumsSha256": checksums_sha256, "platformPins": pins,
-            "archiveBytesVerified": sorted(checked), "metadataOnly": sorted(PLATFORMS - checked)}
+            "archiveBytesVerified": sorted(checked), "metadataOnly": sorted(platforms - checked)}
 
 
 if __name__ == "__main__":
