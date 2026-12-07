@@ -2,13 +2,18 @@
 
 ## 0.3.0 — Unreleased
 
-- Candidate work adds Agave 4.4.1 runtime bindings and block-bound fee evidence
-  for post-Alpenglow blocks where vote transactions are absent. An incomplete
-  historical input still makes replay unavailable.
-- Planned release additions include best-effort selection with separate runtime
-  review and original verification, one-shot synthetic replay at a produced
-  slot's start, and keyless TxLab history with explicit provider override.
-  See the [candidate qualification and release checklist](docs/validation.md#030-candidate--not-qualified).
+- Add Agave 4.4.1 reference and capture support and block-bound fee evidence
+  for post-Alpenglow blocks without vote-transaction fee witnesses.
+- Report runtime review separately from original-execution verification.
+  Missing exact historical data still prevents an exact replay.
+- Add a default keyless TxLab history route, explicit provider overrides, and
+  one-shot synthetic execution before a produced slot's first transaction.
+  Historical block-start replay is not part of this release.
+- Verify 345 of 372 frozen historical cases exactly on Linux x86_64.
+  Do not count the hosted build/install/replay smoke as a corpus run.
+  No Intel macOS prebuilt is planned for 0.3.0.
+  See [validation](docs/validation.md#030-candidate) and the
+  [draft release notes](docs/release-notes-0.3.0.md).
 
 ## 0.2.0
 

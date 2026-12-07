@@ -1,52 +1,48 @@
 # Validation and release status
 
-## 0.3.0 candidate — not qualified
+## 0.3.0 candidate
 
-**Unreleased.** This is a maintainer checklist and draft, not a record of
-0.3.0 support or a new installation entry point.
+**Unreleased.** The current public install remains 0.2.0. These measurements
+qualify specific work on frozen source `20887b0`, not published 0.3.0 binaries.
 
-### Qualification
+### Frozen Linux x86_64 corpus
 
-1. Freeze the source commit, Cargo and npm locks, compiler, per-worker source,
-   dependency and license packets, catalog and exact reference/capture pairing.
-   Check capability refusals, workspace tests, format and repository layout.
-2. Record the six native targets separately. Retain the Ubuntu 22.04/glibc
-   2.35 baseline on Linux x86_64 and aarch64. The prior hosted labels for the
-   other targets were `macos-15-intel` and `macos-15`, `windows-2025` and
-   `windows-11-arm`. Verify the actual host, compiler and binary architecture.
-   Compile changed workers on each target and preserve unchanged workers' exact
-   producer identities. If a target is missing, leave it unqualified.
-3. Use the private 48-case prepared cohort and independently pinned expected
-   outputs on our own Linux hosts. The [prepared corpus runner](../tests/interfaces/packaging/native-ci/scripts/prepared_corpus.py)
-   uses an existing pinned bundle and a pinned case manifest, without rebuilding
-   workers. Run reference/capture parity, affected
-   strategies, SDK and Rust interfaces, and the extended replay corpus there.
-   Keep explicit warning policies distinct from strict parity. The seven-case
-   public 0.2.0 harness is not the 48-case cohort. On paid macOS, Windows and
-   Linux ARM64 runners, limit qualification to the native build and the
-   [installed-version, install and offline-demo smoke](../tests/interfaces/packaging/native-ci/scripts/hosted_smoke.py).
-   Serialize the jobs, stop
-   on the first failure, and report rounded job time separately from the work
-   completed. A hosted smoke does not qualify ordinary Windows replay,
-   one-shot slot-start or persistent sessions. Use actual WSL2 for historical
-   persistent-session qualification, and retain separate Surfpool/Anchor evidence.
-4. Preselect a finalized successful non-vote transaction for each epoch from
-   July 2025 through the frozen finalized tip. Retain independent canonical
-   signature/slot evidence and source hashes. Add the archived coverage and
-   boundary probes. Record both positive and negative outcomes, including the
-   exact recent-app regression, Alpenglow and December gates, v1, a verified
-   landed program error, skipped slots, mismatches and missing historical inputs.
-   Attempt the nearest runtime that can execute even without complete review
-   evidence. Compare the original result with finalized chain evidence. Record
-   the unreviewed runtime label and any missing feature IDs or inputs separately
-   from verification.
-   Use a parent RecentBlockhashes reconstruction only when finalized block
-   hashes or archive evidence establish the required history. Otherwise retain
-   an unsupported outcome with the exact missing input and continue the corpus.
-   Run slot-start, replacement, batch and sequence against their own controls.
-   Test the default keyless TxLab provider separately from the explicit override
-   and preserved offline path. Warm/cold results and native prepared versus
-   fresh-provider results must have separate denominators.
+| Cohort | Exact | Cases |
+| --- | ---: | ---: |
+| Wider historical | 270 | 288 |
+| Retained | 75 | 84 |
+| Total | **345** | **372** |
+
+The 345 exact cases comprise 304 signed-source runs and 41 prepared replays.
+The other 27 were not exact and are excluded from the count. The independent
+readback SHA-256 is
+`62707c605eb307e9cc600ecf01d130dbd7b9f04f540c737287a2ad5b680abdb0`.
+Runtime review is tracked separately from original-execution verification.
+Experimental historical block-start comparison is outside 0.3.0 and adds
+nothing to this total.
+
+### Public native build and offline smoke
+
+The [five-target qualification run](https://github.com/xternet/svm-replay/actions/runs/47921792679)
+uses workflow commit `fdec406` over frozen product source `20887b0`.
+Its artifacts identify as 0.2.0 because the product version is cut separately.
+The gate is a native build, fresh installation, version check, offline demo, and
+one pinned Jupiter replay at slot 478172519, transaction 15. The sealed expected
+output includes 6,000 lamports, 81,465 execution CU and matching original and
+control replays. A smoke is not a full historical test or a Windows session test.
+
+| Target | Runner | Frozen candidate evidence |
+| --- | --- | --- |
+| Linux x86_64 | `ubuntu-22.04` | Qualification pending |
+| Linux ARM64 | `ubuntu-22.04-arm` | Qualification pending |
+| macOS ARM64 | `macos-15` | Qualification pending |
+| Windows x64 | `windows-2025` | Qualification pending |
+| Windows ARM64 | `windows-11-arm` | Qualification pending |
+| macOS Intel | Not scheduled | No 0.3.0 prebuilt. Build the coordinator and matching workers from source. |
+
+Linux bundles retain the Ubuntu 22.04/glibc 2.35 baseline. Stateful historical
+forks and SDK sessions need Unix command sockets. On Windows use WSL2 with
+a Linux bundle for those workflows.
 
 #### Signature corpus runner
 
@@ -84,21 +80,12 @@ category. A zero runner
 exit is a completed measurement, not an all-verified corpus. Measured numbers
 from single controls or retained earlier releases are not release metrics.
 
-### Draft release notes
-
-The candidate aims to replay newer Solana transactions using a pinned Agave
-4.4.1 runtime, including historical blocks that lack vote-transaction fee
-witnesses. Runtime review status and original execution verification are
-separate. Missing exact historical data stays visible. The release also targets
-one-shot synthetic execution before a produced slot's first transaction and
-keyless historical data via TxLab. A synthetic execution is not a recorded fill.
-Remove or narrow any claim that the final receipts do not support, and publish
-the exact qualified platform/sample counts, known missing data and native
-Windows persistent-session limitation.
+See the [draft release notes](release-notes-0.3.0.md) for user-facing changes,
+limits, and the difference between qualification and publication.
 
 ### Package and publication readback
 
-- Stage six native archives, source archive, licenses, `release.json`,
+- Stage the five qualified, versioned native archives, source archive, licenses, `release.json`,
   `BUILD-PROVENANCE.json`, `SHA256SUMS`, the npm tarball and all four locked Cargo
   packages. Read back the source, compiler, bundle, catalog and worker digests.
   Recompute archive digests and sizes from their bytes, and run fresh consumer

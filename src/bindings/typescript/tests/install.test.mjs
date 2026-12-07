@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import * as installer from "../install.mjs";
 const {selectPlatform, inspectRelease, validateArchivePaths} = installer;
+const {version} = (await import("../package.json", {with: {type: "json"}})).default;
 
 test("installer accepts the qualified Ubuntu 22.04 libc baseline and refuses older or musl", () => {
     for (const version of ["2.35", "2.39", "2.41"]) {
@@ -37,7 +38,7 @@ test("release pin is mandatory and platform metadata is confined", async () => {
     const dir = await mkdtemp(join(tmpdir(), "svm-install-test-"));
     try {
         const path = join(dir, "release.json");
-        const raw = JSON.stringify({version:"0.2.0", platforms:[{platform:"linux-x86_64",file:"native.tar.gz",sha256:"1".repeat(64),bundleSha256:"2".repeat(64)}]});
+        const raw = JSON.stringify({version, platforms:[{platform:"linux-x86_64",file:"native.tar.gz",sha256:"1".repeat(64),bundleSha256:"2".repeat(64)}]});
         await writeFile(path, raw);
         await assert.rejects(inspectRelease(path, "0".repeat(64), "linux-x86_64"), /integrity/);
         const pin = createHash("sha256").update(raw).digest("hex");

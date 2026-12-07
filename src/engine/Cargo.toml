@@ -1,6 +1,6 @@
 [package]
 name = "svm-replay-engine"
-version = "0.2.0"
+version = "0.3.0"
 license = "Apache-2.0"
 description = "Historical Solana reconstruction, simulation and verification engine"
 edition = "2021"
@@ -15,8 +15,8 @@ keywords = ["solana", "svm", "replay", "simulation", "debugging"]
 autotests = false
 
 [dependencies]
-svm-replay-protocol = { path = "../protocol", version = "=0.2.0" }
-svm-replay-store = { path = "../store", version = "=0.2.0" }
+svm-replay-protocol = { path = "../protocol", version = "=0.3.0" }
+svm-replay-store = { path = "../store", version = "=0.3.0" }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.149", features = ["arbitrary_precision", "raw_value"] }
 sha2 = "=0.10.9"

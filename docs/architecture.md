@@ -94,7 +94,7 @@ src/                           Shipped implementation
       ci.ts                    Assert replay completion
 examples/                      Consumer recipes, one directory per use case
 tests/                         Cross-component checks grouped by responsibility
-docs/                          Public guides, capabilities inventory, runtime versions and qualification limits
+docs/                          Public guides, runtime and qualification records, release notes and links
   tool-integration.md          RPC/SDK integration quickstart for tool authors
 ```
 

@@ -1,6 +1,6 @@
 [package]
 name = "svm-replay"
-version = "0.2.0"
+version = "0.3.0"
 license = "Apache-2.0"
 description = "Historical Solana simulation with pinned runtimes and evidence receipts"
 edition = "2021"
@@ -29,9 +29,9 @@ path = "examples/rust/main.rs"
 
 [dependencies]
 base64 = "=0.22.1"
-svm-replay-engine = { path = "src/engine", version = "=0.2.0" }
-svm-replay-protocol = { path = "src/protocol", version = "=0.2.0" }
-svm-replay-store = { path = "src/store", version = "=0.2.0" }
+svm-replay-engine = { path = "src/engine", version = "=0.3.0" }
+svm-replay-protocol = { path = "src/protocol", version = "=0.3.0" }
+svm-replay-store = { path = "src/store", version = "=0.3.0" }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.149", features = ["arbitrary_precision", "raw_value"] }
 clap = { version = "=4.5.58", features = ["derive"] }

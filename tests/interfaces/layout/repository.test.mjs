@@ -124,7 +124,7 @@ test("repository roots stay grouped by responsibility", () => {
     entries("tests/interfaces", ["README.md", "cli", "sdk", "integrations", "packaging", "layout"]);
     entries("examples", ["README.md", "package.json", "package-lock.json", "shared", "config", "historical", "surfpool", "anchor", "rust", "ci"]);
     entries("src/engine", ["Cargo.toml", "LICENSE", "NOTICE", "mod.rs", "_6_workflow", "_shared", "tests.rs", "tests", "_0_validate", "_1_resolve_runtime", "_2_prepare_state", "_3_verify_original", "_4_simulate", "_5_finalize"]);
-    entries("docs", ["architecture.md", "capabilities.md", "installation.md", "integrations.md", "tool-integration.md", "limitations.md", "usage.md", "providers.md", "runtimes.md", "tracing.md", "validation.md", "why-svm-replay.md"]);
+    entries("docs", ["architecture.md", "capabilities.md", "installation.md", "integrations.md", "tool-integration.md", "limitations.md", "usage.md", "providers.md", "runtimes.md", "tracing.md", "validation.md", "why-svm-replay.md", "LINKS.md", "release-notes-0.3.0.md"]);
 });
 
 test("every example has an entry point and local instructions", () => {
