@@ -28,7 +28,8 @@ export async function inspectRelease(path, expected, platform) {
     const bytes = await readFile(path);
     if (createHash("sha256").update(bytes).digest("hex") !== expected) throw new Error("release manifest integrity mismatch");
     const manifest = JSON.parse(bytes);
-    if (manifest.version !== "0.2.0" || !Array.isArray(manifest.platforms)) throw new Error("unsupported release manifest");
+    const {version} = JSON.parse(await readFile(new URL("./package.json", import.meta.url), "utf8"));
+    if (typeof version !== "string" || !version || manifest.version !== version || !Array.isArray(manifest.platforms)) throw new Error("unsupported release manifest");
     const matches = manifest.platforms.filter(row => row.platform === platform);
     if (matches.length !== 1) throw new Error(`platform ${platform} not included exactly once in release`);
     const row = matches[0];

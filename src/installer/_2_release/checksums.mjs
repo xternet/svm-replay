@@ -7,8 +7,9 @@ import {dirname, resolve} from "node:path";
 const [manifestPath, output, ...extra] = process.argv.slice(2);
 if (!manifestPath || !output || extra.length) throw new Error("Usage: checksums.mjs release.json NEW_SHA256SUMS");
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-if (manifest.version !== "0.2.0" || !Array.isArray(manifest.platforms) || !manifest.platforms.length) {
-    throw new Error("Expected a nonempty 0.2.0 release manifest");
+const {version} = JSON.parse(await readFile(new URL("../../bindings/typescript/package.json", import.meta.url), "utf8"));
+if (typeof version !== "string" || !version || manifest.version !== version || !Array.isArray(manifest.platforms) || !manifest.platforms.length) {
+    throw new Error(`Expected a nonempty ${version} release manifest`);
 }
 const names = new Set(), platforms = new Set(), lines = [];
 for (const row of manifest.platforms) {
