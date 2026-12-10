@@ -132,7 +132,7 @@ What's new:
 - Opt-in `--bug-report` local internal-error drafts; no automatic upload.
 - One CLI entry file, with presentation and reporting in named component folders.
 
-## 0.1.0 — Unreleased
+## 0.1.0 — Initial release
 
 - Release-candidate guides distinguish the packaged demo, historical reconstruction
   and advanced consumer recipes; publication is still pending approval.

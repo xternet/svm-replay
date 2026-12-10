@@ -114,7 +114,7 @@ function files(directory) {
 
 test("repository roots stay grouped by responsibility", () => {
     assert.ok(!existsSync(resolve(root, "src/cli/mod.rs")), "CLI has one entry: main.rs");
-    entries(".", [".gitignore", ".github", "AGENTS.md", "CONTRIBUTING.md", "README.md",
+    entries(".", [".gitignore", ".github", "CONTRIBUTING.md", "README.md",
         "LICENSE", "NOTICE", "CHANGELOG.md", "SECURITY.md", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
         "src", "examples", "tests", "docs", "install.sh", "install.ps1"]);
     entries("src", ["cli", "engine", "protocol", "store", "bindings", "installer"]);
@@ -211,7 +211,7 @@ test("public documentation links resolve", () => {
 });
 
 test("public source and guides contain no operator-machine paths", () => {
-    const paths = ["AGENTS.md", "README.md", "CONTRIBUTING.md", ...["src", "tests", "examples", "docs"].flatMap(area => files(resolve(root, area)))];
+    const paths = ["README.md", "CONTRIBUTING.md", ...["src", "tests", "examples", "docs"].flatMap(area => files(resolve(root, area)))];
     for (const path of paths.filter(path => /\.(rs|ts|mjs|md|json|toml|yml)$/.test(path))) {
         const source = readFileSync(resolve(root, path), "utf8");
         assert.ok(!/\/(?:agents|home|srv)\//.test(source), `${path}: operator-machine path`);

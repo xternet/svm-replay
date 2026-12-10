@@ -43,7 +43,7 @@ Intel macOS builds from source. [Installation](docs/installation.md).
 
 ## Setup
 
-1. Install the `svm-replay` command and its native bundle: [installation guide](docs/installation.md).
+1. Install the `svm-replay` command and its native bundle. See the [installation guide](docs/installation.md) or [upgrade from 0.2.0](docs/installation.md#upgrade-from-020).
 2. Your own transactions work without a key through the built-in `txlab` provider
    (`api.txlab.co`). To use your own Alchemy key with
    [Account Archive access](docs/providers.md) instead, put it in a `.env` file where you run it (keep it private):
@@ -71,14 +71,14 @@ If TxLab asks you to retry, wait the time shown or pass `--provider alchemy --ke
 <tr><td><code>--data-dir DIR</code></td><td>Choose the cache and run directory</td></tr>
 <tr><td><code>--human</code></td><td>Print a readable summary</td></tr>
 <tr><td><code>--collect all</code></td><td>Capture calls, instructions, registers and memory</td></tr>
-<tr><td><code>--fields status,logs,computeUnits</code></td><td>Select output fields</td></tr>
+<tr><td><code>--fields status,logs,computeUnits</code></td><td>Filter transaction fields while retaining receipt metadata</td></tr>
 <tr><td><code>--out DIR</code></td><td>Save results</td></tr>
 <tr><td><code>--progress</code></td><td>Emit progress events on stderr</td></tr>
 <tr><td rowspan="2" valign="top"><code>svm-replay payload PAYLOAD --after &lt;SIGNATURE|SLOT&gt;</code></td><td>—</td><td>Execute one transaction or an ordered bundle (JSON/@FILE)</td></tr>
 <tr><td><code>--state-overrides @state.json</code></td><td>Modify starting account/program state</td></tr>
 <tr><td rowspan="2" valign="top"><code>svm-replay fork --after &lt;SIGNATURE|SLOT&gt;</code></td><td>—</td><td>Serve a frozen historical RPC fork</td></tr>
 <tr><td><code>--port 8999</code></td><td>Set HTTP port; WebSocket uses the next port</td></tr>
-<tr><td><code>svm-replay --slot-start SLOT --replace @payload.json</code></td><td>—</td><td>New in 0.3.0: simulate a payload before a slot's first transaction (what-if)</td></tr>
+<tr><td><code>svm-replay --slot-start SLOT --replace @payload.json</code></td><td>—</td><td>Simulate a payload before a slot's first transaction ([runnable example](docs/usage.md#simulate-at-slot-start))</td></tr>
 <tr><td><code>svm-replay demo</code></td><td>—</td><td>Run the offline example; no key needed</td></tr>
 <tr><td><code>svm-replay doctor</code></td><td>—</td><td>Verify the installation</td></tr>
 <tr><td><code>svm-replay runtimes</code></td><td>—</td><td>List installed runtimes and coverage</td></tr>

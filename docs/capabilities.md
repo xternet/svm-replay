@@ -1,6 +1,6 @@
 # Capabilities and interface gaps
 
-Source audit of the release candidate. Implemented does not mean every historical
+This page describes the 0.3.0 source and interfaces. Implemented does not mean every historical
 transaction, provider or platform path has been qualified. See [validation](validation.md).
 The unfinished keyboard debugger is excluded; the engine and hidden JSONL bridge
 remain experimental for future work.
@@ -58,5 +58,5 @@ Alchemy; no transaction broadcast, wallet management, HTTP service, graphical UI
 Python package, token-unit override helper, instruction builder or batch scheduler.
 Other languages can call the JSON CLI. New profiles/data require explicit review.
 
-These interface changes require release-candidate review and renewed platform
-qualification; older platform results are not proof for this changed CLI.
+Interface changes require renewed platform qualification. Older platform results
+do not establish support for this version.

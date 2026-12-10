@@ -37,7 +37,7 @@ const binaryBytes = await bound(resolve(binaryArg));
 await copyFile(resolve(binaryArg), binary, constants.COPYFILE_EXCL);
 await chmod(binary, 0o700);
 await bound(binary, digest(binaryBytes));
-// The original build output may legitimately be rebuilt by another agent later.
+// A later build may legitimately regenerate this output.
 boundFiles.delete(resolve(binaryArg));
 const catalog = join(catalogRun, "catalog.json");
 const catalogPin = (await read(join(catalogRun, "summary.json"))).catalogSha256;

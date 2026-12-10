@@ -60,6 +60,23 @@ Release maintainers generate the required checksum asset from the actual archive
 It verifies every manifest archive hash before writing a new file. Publish that file
 alongside the manifest and archives; consumers do not need this build-time utility.
 
+## Upgrade from 0.2.0
+
+The one-command installer will not overwrite an existing launcher. If
+`svm-replay --version` reports 0.2.0 and you used the native installer, rename only
+that launcher's file before running the new install command:
+
+- Linux or macOS: rename `~/.local/bin/svm-replay` to `svm-replay-0.2.0` in the same directory.
+- Windows: rename `%LOCALAPPDATA%\svm-replay\bin\svm-replay.cmd` to `svm-replay-0.2.0.cmd` in the same directory.
+
+Use your configured launcher path if you chose a custom install location. Leave the
+0.2.0 bundle and data directory in place. The 0.3.0 installer uses a separate bundle
+directory. After installing, check `svm-replay --version` and run `svm-replay demo`.
+To roll back, move the new launcher aside and restore the old launcher name.
+
+If you installed via npm instead, upgrade the npm package and activate a newly
+verified 0.3.0 native bundle using [the npm installation steps](#guided-offline-installation).
+
 ## Packages
 
 | Package | Purpose |
@@ -71,7 +88,7 @@ alongside the manifest and archives; consumers do not need this build-time utili
 Install the SDK from npm (Node.js 22+):
 
 ```sh
-npm install @xternet/svm-replay
+npm install @xternet/svm-replay@0.3.0
 ```
 
 This installs the SDK and launcher, not the native runtime bundle. Install that
@@ -137,7 +154,7 @@ trusted release checksums. Put the archive beside the manifest. With Node 22+
 and `tar` installed:
 
 ```sh
-npx --package @xternet/svm-replay@0.2.0 svm-replay-install \
+npx --package @xternet/svm-replay@0.3.0 svm-replay-install \
   --release ./release.json --sha256 "$RELEASE_SHA256" --output ./svm-replay
 ```
 
@@ -148,7 +165,7 @@ settings. `npx` may fetch the npm package; the installer itself is offline.
 PowerShell:
 
 ```powershell
-npx --package @xternet/svm-replay@0.2.0 svm-replay-install --release .\release.json --sha256 $env:RELEASE_SHA256 --output .\svm-replay
+npx --package @xternet/svm-replay@0.3.0 svm-replay-install --release .\release.json --sha256 $env:RELEASE_SHA256 --output .\svm-replay
 .\svm-replay\bin\svm-replay.exe demo
 ```
 
@@ -165,7 +182,7 @@ files against modification. That local record is not a digital signature.
 To get the short command through npm (after publication):
 
 ```sh
-npm install -g @xternet/svm-replay@0.2.0
+npm install -g @xternet/svm-replay@0.3.0
 svm-replay-install --release ./release.json --sha256 "$RELEASE_SHA256" --output ./svm-replay --activate
 svm-replay doctor
 svm-replay --demo
@@ -249,7 +266,7 @@ npm ci --ignore-scripts
 npm test
 npm pack
 # In a separate consumer project:
-npm install /absolute/path/xternet-svm-replay-0.2.0.tgz
+npm install /absolute/path/xternet-svm-replay-0.3.0.tgz
 ```
 
 The tarball includes compiled ESM and declarations, a Node type-only dependency, no runtime dependencies or
@@ -257,7 +274,7 @@ postinstall scripts. Node 22 and Bun are tested callers; both still need qualifi
 native workers. `Replay.open({bundlePath, bundleSha256, ...})` verifies the install.
 See the [SDK guide](../src/bindings/typescript/README.md) and [integration examples](integrations.md).
 
-The planned package is `@xternet/svm-replay@0.2.0`. No PyPI package
+The npm package for this release is `@xternet/svm-replay@0.3.0`. No PyPI package
 is claimed; other languages can call the JSON CLI and retain its receipts.
 
 ## Clean-environment installation check

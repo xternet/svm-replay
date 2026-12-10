@@ -13,8 +13,8 @@ data you are not authorized to share.
 
 ## Scope and support
 
-The current 0.2.0 release candidate is the maintenance target; no older release line
-or response-time guarantee is offered. Report issues in input validation, worker
+Report issues against the latest published release or the current development branch.
+Older release lines and response times are not guaranteed. Report issues in input validation, worker
 execution, artifact handling, credential exposure or replay correctness.
 
 Use only trusted, hash-verified native worker bundles. A matching hash establishes

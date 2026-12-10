@@ -7,6 +7,31 @@ See [offline installation](installation.md) for pinned bundles and the local npm
 Run `svm-replay --version` to print the CLI version. In 0.3.0, `-v`, `-V`,
 `-version`, `--v`, `--V`, and the `version` subcommand print the same line.
 
+## Simulate at slot start
+
+`--slot-start SLOT --replace @payload.json` simulates at the initialized Bank
+before transaction zero of the requested produced slot. The payload is
+`{"transactionBase64":"<base64 serialized Solana transaction>"}`. This is a
+what-if, not replay of an original historical transaction, and nothing is signed
+or broadcast. Use the Linux or macOS bundle. On Windows, run the Linux bundle
+under WSL2.
+
+From the repository root, run the bounded synthetic swap example with the keyless
+TxLab history provider:
+
+```sh
+svm-replay --provider txlab --slot-start 451500016 \
+  --replace @examples/historical/slot-start-payload.json \
+  --state-overrides @examples/historical/slot-start-overrides.json \
+  --timeout 75 --max-requests 36
+```
+
+The [unsigned payload](../examples/historical/slot-start-payload.json) and
+[synthetic account overrides](../examples/historical/slot-start-overrides.json)
+are the inputs used for the qualified Linux example. Check the hypothetical
+transaction result and the boundary in the receipt. An unavailable boundary fails
+explicitly instead of selecting another slot.
+
 ## Signature workflow
 
 Run the installed bundle, not a bare source-built binary without workers:
@@ -87,9 +112,10 @@ for large automated exports. Local `result/` and `results/` exports are ignored 
 Git and source-layout checks.
 Terminal JSON has a 512 MiB output bound; use `--out` for larger captures. Exceeding
 a bound is an explicit error, never silent truncation of the result JSON.
-`--human` changes presentation only. `--fields` selects status, logs, computeUnits,
-accountTransitions or trace; verification/errors remain visible.
-`--collect` controls additional capture; `--fields` only controls returned data.
+`--human` changes presentation only. `--fields` filters transaction results
+(status, logs, computeUnits, accountTransitions, or trace). It does not remove
+top-level receipt fields such as verification, provenance, errors, or artifact metadata.
+`--collect` controls capture separately.
 Omit both for standard results, or use `--collect all` for every supported capture
 category, complete or an explicit error. Setting collection limits opts into labelled
 partial output. See [all collection settings](tracing.md#collection-settings).

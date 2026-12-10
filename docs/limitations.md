@@ -34,7 +34,7 @@
   completed, not that the transaction succeeded. Inspect trace completeness metadata.
 - Local offline bundles and Node/Bun SDK are implemented. Bundles must match the
   host OS/architecture and its [system dependencies](installation.md#platforms).
-  Version 0.1.0 packages and platform qualification are complete; 0.2.0 is prepared and unpublished.
+  See [validation](validation.md) for what was qualified on each release.
   Demo inclusion was approved by the owner;
   no separate provider permission or endorsement is claimed.
   Ubuntu 24.04 and Debian 13 container qualification passed; this does not test
