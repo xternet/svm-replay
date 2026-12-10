@@ -8,7 +8,9 @@ test("optional npm recipe installs native workers before invoking its launcher",
     assert.ok(section, "npm recipe is required alongside the native quick start");
     const commands = section.match(/```sh\n([\s\S]*?)```/)?.[1];
     assert.ok(commands, "npm shell commands are required");
-    assert.match(commands, /npm install -g @xternet\/svm-replay@0\.2\.0/);
+    const pkg = JSON.parse(readFileSync(new URL("../../../src/bindings/typescript/package.json", import.meta.url), "utf8"));
+    const command = `npm install -g ${pkg.name}@${pkg.version}`;
+    assert.ok(commands.split("\n").includes(command), `Expected the npm recipe to use ${command}`);
     const installer = commands.indexOf("svm-replay-install ");
     const demo = commands.indexOf("svm-replay --demo");
     assert.ok(installer >= 0 && demo > installer, "Native installation must precede demo");
