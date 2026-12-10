@@ -85,7 +85,7 @@ impl AlchemySource {
         if account {
             state.counters.account_reads += 1;
         }
-        let response = match self.transport.post(
+        let (response, retry_after) = match self.transport.post_with_retry_after(
             &outbound,
             remaining.min(Duration::from_secs(30)),
             max,
@@ -99,6 +99,17 @@ impl AlchemySource {
                     state.counters.charged_bytes += max;
                 }
                 self.check_cancelled()?;
+                let details = json!({"chargedBytes":if self.budget.is_some(){reserved}else{max},"downloadedBytesKnown":false});
+                if txlab_plan.is_some() {
+                    let temporary = match failure {
+                        TransportFailure::Timeout => Some("SOURCE_TIMEOUT"),
+                        TransportFailure::Network => Some("SOURCE_TRANSPORT"),
+                        _ => None,
+                    };
+                    if let Some(code) = temporary {
+                        return Err(_10_txlab::transport_error(code, details));
+                    }
+                }
                 return Err(match failure {
                     TransportFailure::Timeout => {
                         SourceError::new("SOURCE_DEADLINE", "historical RPC deadline exceeded")
@@ -115,7 +126,7 @@ impl AlchemySource {
                         "provider response rejected by credential redaction guard",
                     ),
                 }
-                .details(json!({"chargedBytes":if self.budget.is_some(){reserved}else{max},"downloadedBytesKnown":false})));
+                .details(details));
             }
         };
         crate::shared::progress::downloaded(response.body.len() as u64);
@@ -157,7 +168,7 @@ impl AlchemySource {
             "historical RPC completed after deadline",
         )?;
         if let Some(plan) = txlab_plan {
-            return _10_txlab::decode(&plan, request, response.status, &response.body);
+            return _10_txlab::decode(&plan, request, response.status, &response.body, retry_after);
         }
         if !(200..300).contains(&response.status) {
             let message = match response.status {

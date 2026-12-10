@@ -7,7 +7,7 @@ import {bounded,positive} from "./io.js";
 import {materializeSignatureInputs} from "./signature-input.js";
 import {verifySignatureOutput,verifySlotStartCompletion} from "./signature-output.js";
 import {decodeJson,encodeJson} from "./request.js";
-import type {Execution} from "./process.js";
+import {outcomeExitStatusMatches,type Execution} from "./process.js";
 import {ReplayError,type ReplayTargetOptions,type SignatureSimulation,type Receipt,type JsonObject,type ProgressEvent} from "./types.js";
 
 export function signatureArgs(options:ReplayTargetOptions,out:string):string[]{
@@ -67,7 +67,7 @@ export async function replaySignature(options:ReplayTargetOptions,binaryHash:str
         const execution=await execute(args,timeout+10000,options.signal,options.provider!=="txlab",options.onProgress);
         const response=decodeJson(execution.stdout) as unknown as Receipt;
         if(response===null||typeof response!=="object"||!["COMPLETED","NEEDS_INPUT","UNSUPPORTED","MISMATCH","CANCELLED","TIMEOUT","ERROR"].includes(response.outcome)||
-            execution.signal!==null||execution.exitCode!==(response.outcome==="COMPLETED"?0:1))throw new ReplayError("HOST_PROTOCOL","CLI outcome or exit status differs");
+            execution.signal!==null||!outcomeExitStatusMatches(response as unknown as Receipt,execution.exitCode))throw new ReplayError("HOST_PROTOCOL","CLI outcome or exit status differs");
         if(response.schema==="svm-replay-cli-error/v1"){
             if(response.savedTo===undefined)return {receipt:response,stderr:execution.stderr};
             if(typeof response.savedTo!=="string"||dirname(response.savedTo)!==directory)throw new ReplayError("RECEIPT_INTEGRITY","saved error escaped output directory");

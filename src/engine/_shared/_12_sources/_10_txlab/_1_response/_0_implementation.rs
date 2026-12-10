@@ -5,6 +5,7 @@ pub(in super::super::super) fn decode(
     rpc: &Value,
     status: u16,
     body: &[u8],
+    retry_after: Option<u64>,
 ) -> Result<Vec<u8>> {
     if (300..400).contains(&status) {
         return Err(
@@ -26,7 +27,11 @@ pub(in super::super::super) fn decode(
         "TxLab reply request ID mismatch",
     )?;
     if status != 200 {
-        return Err(rejection(status, &body["error"]));
+        return Err(super::_2_rejection::rejection(
+            status,
+            &body["error"],
+            retry_after,
+        ));
     }
     object(
         &body,
@@ -166,28 +171,4 @@ fn observed_slot(plan: &Value, result: &Value) -> Result<Value> {
         _ => {}
     }
     Ok(json!(observed))
-}
-
-fn rejection(status: u16, error: &Value) -> SourceError {
-    let (code, reason) = match (status, error["code"].as_str()) {
-        (429, Some("RATE_LIMITED")) => ("SOURCE_RATE_LIMIT", "RATE_LIMITED"),
-        (429, Some("BUDGET_EXHAUSTED")) => ("SOURCE_RATE_LIMIT", "BUDGET_EXHAUSTED"),
-        (404 | 503, Some("SOURCE_UNAVAILABLE")) => ("SOURCE_UNAVAILABLE", "SOURCE_UNAVAILABLE"),
-        (422, Some("UNSUPPORTED_CAPABILITY")) => {
-            ("UNSUPPORTED_CAPABILITY", "UNSUPPORTED_CAPABILITY")
-        }
-        (413, Some("RESPONSE_TOO_LARGE")) => ("SOURCE_RESOURCE_LIMIT", "RESPONSE_TOO_LARGE"),
-        (413, Some("REQUEST_TOO_LARGE")) => ("SOURCE_RESOURCE_LIMIT", "REQUEST_TOO_LARGE"),
-        (400, Some("INVALID_QUERY")) => ("INVALID_QUERY", "INVALID_QUERY"),
-        (502, Some("SOURCE_INTEGRITY")) => ("SOURCE_INTEGRITY", "SOURCE_INTEGRITY"),
-        _ => ("SOURCE_HTTP_ERROR", "TXLAB_HTTP_FAILURE"),
-    };
-    let mut details = json!({"httpStatus":status,"reason":reason});
-    if let Some(seconds) = error["retryAfterSeconds"]
-        .as_u64()
-        .filter(|n| *n <= 9_007_199_254_740_991)
-    {
-        details["retryAfterSeconds"] = json!(seconds);
-    }
-    SourceError::new(code, "TxLab history request rejected").details(details)
 }

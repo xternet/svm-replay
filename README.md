@@ -55,6 +55,8 @@ Intel macOS builds from source. [Installation](docs/installation.md).
 With your own key, a transaction's first replay downloads its history (measured $0.00015–$0.019 of Alchemy
 credit, [details](docs/providers.md#measured-cold-examples)); later runs use the cache.
 
+If TxLab asks you to retry, wait the time shown or pass `--provider alchemy --key env:API_ALCHEMY` to use your own key.
+
 ## Commands
 
 <table>

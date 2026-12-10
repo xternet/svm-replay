@@ -31,7 +31,8 @@ fn txlab_server_genesis_fixture_preserves_upstream_wire() {
             &fixture["request"],
             &rpc,
             200,
-            &fixture["response"].to_string().into_bytes()
+            &fixture["response"].to_string().into_bytes(),
+            None
         )
         .unwrap(),
         raw
@@ -54,13 +55,13 @@ fn txlab_account_cursor_read_is_singleton_and_rejects_context_or_digest_changes(
     let raw = br#"{ "jsonrpc":"2.0","id":1,"result":{"context":{"slot":8},"value":null} }"#;
     let valid = reply_for(&rpc, &plan, json!(8), raw);
     assert_eq!(
-        decode(&plan, &rpc, 200, valid.to_string().as_bytes()).unwrap(),
+        decode(&plan, &rpc, 200, valid.to_string().as_bytes(), None).unwrap(),
         raw
     );
     let mut changed = valid.clone();
     changed["observations"][0]["slot"] = json!(9);
     assert_eq!(
-        decode(&plan, &rpc, 200, changed.to_string().as_bytes())
+        decode(&plan, &rpc, 200, changed.to_string().as_bytes(), None)
             .unwrap_err()
             .code,
         "SOURCE_INTEGRITY"
@@ -68,7 +69,7 @@ fn txlab_account_cursor_read_is_singleton_and_rejects_context_or_digest_changes(
     changed = valid.clone();
     changed["observations"][0]["sha256"] = json!(Digest::of(b"changed"));
     assert_eq!(
-        decode(&plan, &rpc, 200, changed.to_string().as_bytes())
+        decode(&plan, &rpc, 200, changed.to_string().as_bytes(), None)
             .unwrap_err()
             .code,
         "SOURCE_INTEGRITY"
@@ -76,7 +77,7 @@ fn txlab_account_cursor_read_is_singleton_and_rejects_context_or_digest_changes(
     changed = valid;
     changed["requestId"] = json!("wrong");
     assert_eq!(
-        decode(&plan, &rpc, 200, changed.to_string().as_bytes())
+        decode(&plan, &rpc, 200, changed.to_string().as_bytes(), None)
             .unwrap_err()
             .code,
         "SOURCE_INTEGRITY"
@@ -92,7 +93,7 @@ fn txlab_429_is_typed_bounded_and_redacted() {
         let err = json!({"schema":SCHEMA,"requestId":id,"error":{
             "code":"BUDGET_EXHAUSTED","message":"untrusted-provider-echo","retryAfterSeconds":61
         }});
-        let failure = decode(&plan, rpc, 429, err.to_string().as_bytes()).unwrap_err();
+        let failure = decode(&plan, rpc, 429, err.to_string().as_bytes(), None).unwrap_err();
         assert_eq!(failure.code, "SOURCE_RATE_LIMIT");
         assert_eq!(failure.details.unwrap()["retryAfterSeconds"], 61);
         assert!(!failure.message.contains("untrusted-provider-echo"));

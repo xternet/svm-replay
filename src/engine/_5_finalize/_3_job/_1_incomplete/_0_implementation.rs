@@ -76,6 +76,7 @@ fn category(code: &str, input: &Value) -> Category {
         | "UNSUPPORTED_FAILED_DURABLE_NONCE_STATE" => DependencyUnsupported,
         "UNSUPPORTED_RESOURCE_LIMIT"
         | "SOURCE_RESOURCE_LIMIT"
+        | "RESOURCE_LIMITED"
         | "BUDGET_EXCEEDED"
         | "WORKER_INPUTLIMIT"
         | "WORKER_OUTPUTLIMIT"
@@ -83,7 +84,7 @@ fn category(code: &str, input: &Value) -> Category {
         "SOURCE_RATE_LIMIT" | "SOURCE_RPC_ERROR" | "SOURCE_HTTP_ERROR" | "SOURCE_TRANSPORT" => {
             ProviderError
         }
-        "WORKER_TIMEOUT" | "SOURCE_DEADLINE" => Timeout,
+        "WORKER_TIMEOUT" | "SOURCE_DEADLINE" | "SOURCE_TIMEOUT" => Timeout,
         "CANCELLED" | "WORKER_CANCELLED" => Cancelled,
         "MISMATCH" | "TRACE_PARITY_MISMATCH" | "DEBUG_PARITY_MISMATCH" => VerificationMismatch,
         "UNSUPPORTED_REQUIRED_ACCOUNT"

@@ -12,6 +12,9 @@ pub(super) fn run() -> std::process::ExitCode {
         Some("CANCELLED") if value["schema"] == "svm-historical-rpc/v1" => {
             std::process::ExitCode::from(130)
         }
+        _ if terminal::temporary_provider_error(&value).is_some() => {
+            std::process::ExitCode::from(75)
+        }
         _ => std::process::ExitCode::FAILURE,
     };
     if matches!(

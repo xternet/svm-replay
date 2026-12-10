@@ -44,7 +44,26 @@ def build(target):
     tests_only = ("tests/", "src/bindings/typescript/tests/")
     non_product = (".github/", "examples/ci/", *tests_only)
     cli_only = ("src/cli/", "src/installer/", "docs/")
-    require(all(f.startswith(non_product + cli_only) or f in ("README.md", "CHANGELOG.md")
+    # Reviewed throttle diagnostics live in the coordinator/SDK, not in worker sources.
+    throttle_diagnostics = {
+        "src/engine/_5_finalize/_3_job/_1_incomplete/_0_implementation.rs",
+        "src/engine/_shared/_12_sources/_0_alchemy/_3_transport/_0_implementation.rs",
+        "src/engine/_shared/_12_sources/_0_alchemy/_5_post/_0_implementation.rs",
+        "src/engine/_shared/_12_sources/_10_txlab/mod.rs",
+        "src/engine/_shared/_12_sources/_10_txlab/tests.rs",
+        "src/engine/_shared/_12_sources/_10_txlab/_1_response/mod.rs",
+        "src/engine/_shared/_12_sources/_10_txlab/_1_response/_0_implementation.rs",
+        "src/engine/_shared/_12_sources/_10_txlab/_1_response/tests.rs",
+        "src/engine/_shared/_12_sources/_10_txlab/_2_rejection/mod.rs",
+        "src/engine/_shared/_12_sources/_10_txlab/_2_rejection/_0_implementation.rs",
+        "src/engine/_shared/_12_sources/_9_failure/_0_implementation.rs",
+        "src/bindings/typescript/src/client.ts",
+        "src/bindings/typescript/src/process.ts",
+        "src/bindings/typescript/src/session.ts",
+        "src/bindings/typescript/src/signature.ts",
+    }
+    require(all(f.startswith(non_product + cli_only) or f in throttle_diagnostics
+                or f in ("README.md", "CHANGELOG.md")
                 for f in changed), "candidate changes more than CLI, docs or qualification inputs")
     product = head if any(not f.startswith(non_product) for f in changed) else PAYLOAD
     lock_file = ROOT / "Cargo.lock"

@@ -70,7 +70,10 @@ export async function openSession(binary:string,binarySha256:string,bundleArgs:s
                 if(!readySeen){
                     if(value.schema!=="svm-historical-rpc/v1"||value.kind!=="ready"){
                         const error=value.error===undefined?undefined:object(value.error);
-                        throw new ReplayError(typeof error?.code==="string"?error.code:"SESSION_PROTOCOL",typeof error?.message==="string"?error.message:"native fork did not become ready");
+                        const details=error?.details;
+                        throw new ReplayError(typeof error?.code==="string"?error.code:"SESSION_PROTOCOL",
+                            typeof error?.message==="string"?error.message:"native fork did not become ready",
+                            details!==null&&typeof details==="object"&&!Array.isArray(details)?details:undefined);
                     }
                     const url=new URL(String(value.url));
                     if(url.protocol!=="http:"||url.hostname!=="127.0.0.1"||url.username!==""||url.password!==""||url.search!==""||url.hash!==""||url.pathname!=="/")throw new ReplayError("SESSION_PROTOCOL","native fork endpoint must be loopback HTTP");
@@ -97,7 +100,7 @@ export async function openSession(binary:string,binarySha256:string,bundleArgs:s
     // Failures are surfaced by ready/operations/close, while a caller owns the session.
     const settled=done.then(()=>undefined,error=>{
         const failure=error as ReplayError;
-        console.error(`historical fork stopped: ${failure.code}: ${failure.message}`);
+        if(readySeen)console.error(`historical fork stopped: ${failure.code}: ${failure.message}`);
         return failure;
     });
     let ready:JsonObject;

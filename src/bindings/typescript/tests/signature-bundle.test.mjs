@@ -17,3 +17,22 @@ test('signature calls forward the selected bundle and retain saved admission err
     assert.deepEqual(result.receipt,error);
     assert.equal(result.receipt.savedTo,undefined);
 });
+
+test('signature replay preserves a temporary TxLab failure and its exit contract',async()=>{
+    const error={schema:'svm-replay-cli-error/v1',outcome:'TIMEOUT',error:{code:'SOURCE_TIMEOUT',
+        message:'The TxLab history request timed out',
+        details:{providerCode:'SOURCE_TIMEOUT',reason:'UPSTREAM_TIMEOUT',httpStatus:503,retryAfterSeconds:5,
+            docsUrl:'https://github.com/xternet/svm-replay/blob/main/docs/providers.md',
+            ownKeyHint:'--provider alchemy --key env:API_ALCHEMY'}}};
+    const run=async (args,exitCode,errorReceipt)=>{
+        const savedTo=join(args[args.indexOf('--out')+1],'error.json');
+        await writeFile(savedTo,JSON.stringify(errorReceipt));
+        return {stdout:JSON.stringify({...errorReceipt,savedTo}),stderr:'',exitCode,signal:null};
+    };
+    const call=(exitCode,receipt)=>replaySignature({tx:'1'.repeat(64)},'b'.repeat(64),undefined,
+        args=>run(args,exitCode,receipt),[]);
+    assert.deepEqual((await call(75,error)).receipt,error);
+    const wrong={...error,error:{...error.error,details:undefined}};
+    await assert.rejects(call(75,wrong),e=>e.code==='HOST_PROTOCOL');
+    await assert.rejects(call(0,error),e=>e.code==='HOST_PROTOCOL');
+});

@@ -1,11 +1,24 @@
 import {spawn} from "node:child_process";
 import {ReplayError} from "./types.js";
 import {ProgressStream} from "./progress.js";
-import type {ProgressEvent} from "./types.js";
+import type {ProgressEvent,Receipt} from "./types.js";
 import {positive} from "./io.js";
 
 export interface ProcessOptions {signal?:AbortSignal;timeoutMs:number;maxBytes:number;alchemy:boolean;onProgress?:(event:ProgressEvent)=>void}
 export interface Execution {stdout:string;stderr:string;exitCode:number|null;signal:NodeJS.Signals|null}
+function record(value:unknown):Record<string,unknown>|undefined {
+    return value!==null&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:undefined;
+}
+export function outcomeExitStatusMatches(receipt:Receipt,exitCode:Execution["exitCode"]):boolean {
+    if(receipt.outcome==="COMPLETED")return exitCode===0;
+    if(exitCode===1)return true;
+    if(exitCode!==75)return false;
+    const error=record(receipt.error);
+    return [error,record(record(error?.details)?.sourceError)].some(item=>
+        typeof item?.code==="string"&&typeof item.message==="string"&&
+        ["SOURCE_RATE_LIMIT","RESOURCE_LIMITED","SOURCE_TIMEOUT","SOURCE_UNAVAILABLE","SOURCE_TRANSPORT"].includes(item.code)&&
+        record(item.details)?.ownKeyHint==="--provider alchemy --key env:API_ALCHEMY");
+}
 export function environment(alchemy:boolean):NodeJS.ProcessEnv {
     const env:NodeJS.ProcessEnv={};
     for(const name of ["PATH","HOME","USERPROFILE","LOCALAPPDATA","XDG_DATA_HOME","TMPDIR","SystemRoot","WINDIR","TEMP","TMP"]){const v=process.env[name];if(v!==undefined)env[name]=v;}

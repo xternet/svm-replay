@@ -2,6 +2,13 @@ use super::*;
 
 pub fn render(value: &Value, elapsed: Duration) -> std::io::Result<()> {
     let mut out = std::io::stdout().lock();
+    if let Some(error) = temporary_provider_error(value) {
+        return writeln!(
+            out,
+            "{}",
+            _5_provider_failure::provider_failure_message(error)
+        );
+    }
     if value["schema"] == "svm-historical-rpc/v1" && value["kind"] == "interrupted" {
         return writeln!(out, "\nHistorical fork stopped (interrupted).\n");
     }

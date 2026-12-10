@@ -5,7 +5,7 @@ import {isDeepStrictEqual} from "node:util";
 import {activeDirectory} from "./activation.js";
 import {bounded,digest,verifyArtifact,positive} from "./io.js";
 import {decodeJson,encodeJson} from "./request.js";
-import {run,type Execution} from "./process.js";
+import {run,outcomeExitStatusMatches,type Execution} from "./process.js";
 import {replaySignature} from "./signature.js";
 import {openSession,type HistoricalSession} from "./session.js";
 import {checkLock} from "./lockfile.js";
@@ -18,7 +18,7 @@ function response(execution:Execution):Receipt {
     if(value===null||typeof value!=="object"||typeof value.schema!=="string"||
         !["COMPLETED","NEEDS_INPUT","UNSUPPORTED","MISMATCH","CANCELLED","TIMEOUT","ERROR"].includes(value.outcome))
         throw new ReplayError("HOST_PROTOCOL","CLI did not return a typed outcome",{stderr:execution.stderr});
-    if(execution.signal!==null||(value.outcome==="COMPLETED"?execution.exitCode!==0:execution.exitCode!==1))
+    if(execution.signal!==null||!outcomeExitStatusMatches(value,execution.exitCode))
         throw new ReplayError("HOST_PROTOCOL","CLI exit status differs from outcome",{exitCode:execution.exitCode,signal:execution.signal});
     return value;
 }

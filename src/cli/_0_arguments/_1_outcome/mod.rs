@@ -13,7 +13,10 @@ pub(crate) fn error_receipt(error: Error) -> Value {
         "NEEDS_INPUT"
     } else if matches!(error.code.as_str(), "CANCELLED" | "WORKER_CANCELLED") {
         "CANCELLED"
-    } else if matches!(error.code.as_str(), "SOURCE_DEADLINE" | "WORKER_TIMEOUT") {
+    } else if matches!(
+        error.code.as_str(),
+        "SOURCE_DEADLINE" | "SOURCE_TIMEOUT" | "WORKER_TIMEOUT"
+    ) {
         "TIMEOUT"
     } else {
         "ERROR"

@@ -53,6 +53,17 @@ pub trait RpcTransport: Send + Sync {
         timeout: Duration,
         max_response_bytes: u64,
     ) -> std::result::Result<RpcHttpResponse, TransportFailure>;
+
+    /// The official TxLab service publishes Retry-After as whole seconds.
+    fn post_with_retry_after(
+        &self,
+        request: &[u8],
+        timeout: Duration,
+        max_response_bytes: u64,
+    ) -> std::result::Result<(RpcHttpResponse, Option<u64>), TransportFailure> {
+        self.post(request, timeout, max_response_bytes)
+            .map(|response| (response, None))
+    }
 }
 
 pub(in super::super) struct HttpsTransport {
@@ -116,6 +127,16 @@ impl RpcTransport for HttpsTransport {
         timeout: Duration,
         max_response_bytes: u64,
     ) -> std::result::Result<RpcHttpResponse, TransportFailure> {
+        self.post_with_retry_after(request, timeout, max_response_bytes)
+            .map(|(response, _)| response)
+    }
+
+    fn post_with_retry_after(
+        &self,
+        request: &[u8],
+        timeout: Duration,
+        max_response_bytes: u64,
+    ) -> std::result::Result<(RpcHttpResponse, Option<u64>), TransportFailure> {
         let response = self
             .client
             .post(&self.endpoint)
@@ -131,6 +152,11 @@ impl RpcTransport for HttpsTransport {
                 }
             })?;
         let status = response.status().as_u16();
+        let retry_after = response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|seconds| seconds.parse().ok());
         if response
             .content_length()
             .is_some_and(|size| size > max_response_bytes)
@@ -157,6 +183,6 @@ impl RpcTransport for HttpsTransport {
         }) {
             return Err(TransportFailure::CredentialEcho);
         }
-        Ok(RpcHttpResponse { status, body })
+        Ok((RpcHttpResponse { status, body }, retry_after))
     }
 }

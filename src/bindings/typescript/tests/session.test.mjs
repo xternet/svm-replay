@@ -129,3 +129,30 @@ test('separate test processes serialize updates to a shared lockfile',async()=>{
         assert.deepEqual(Object.keys(JSON.parse(await readFile(path,'utf8')).forks).sort(),selectors.sort());
     } finally {await rm(directory,{recursive:true});}
 });
+
+test('fork startup preserves typed TxLab diagnostics from native stdio',{skip:process.platform!=='linux'},async()=>{
+    const {openSession}=await import('../dist/session.js');
+    const {mkdtemp,writeFile,rm}=await import('node:fs/promises');
+    const {createHash}=await import('node:crypto');
+    const directory=await mkdtemp(join(tmpdir(),'svm-replay-startup-'));
+    const binary=join(directory,'startup-fixture');
+    const details={providerCode:'RESOURCE_LIMITED',reason:'RESOURCE_PRESSURE',httpStatus:503,
+        retryAfterSeconds:5,docsUrl:'https://github.com/xternet/svm-replay/blob/main/docs/providers.md',
+        ownKeyHint:'--provider alchemy --key env:API_ALCHEMY'};
+    const error={code:'RESOURCE_LIMITED',message:'TxLab history is under resource pressure',details};
+    const payload={schema:'svm-replay-cli-error/v1',outcome:'ERROR',error};
+    const script=`#!/bin/sh
+printf '%s\\n' '${JSON.stringify(payload)}'
+exit 75
+`;
+    const sha256=createHash('sha256').update(script).digest('hex');
+    try{
+        await writeFile(binary,script,{mode:0o700});
+        await assert.rejects(openSession(binary,sha256,[],undefined,{after:'123',timeoutMs:1000}),actual=>{
+            assert.equal(actual.code,error.code);
+            assert.equal(actual.message,error.message);
+            assert.deepEqual(actual.details,error.details);
+            return true;
+        });
+    }finally{await rm(directory,{recursive:true,force:true});}
+});

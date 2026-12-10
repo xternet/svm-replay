@@ -35,3 +35,6 @@ pub use receipt::render;
 
 #[cfg(test)]
 use receipt::{format_result, result_summary};
+
+mod _5_provider_failure;
+pub(crate) use _5_provider_failure::temporary_provider_error;

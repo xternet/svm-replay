@@ -6,7 +6,9 @@ fn category(code: &str) -> Option<&'static str> {
             Some("PROVIDER_DATA_UNAVAILABLE")
         }
         "SOURCE_RATE_LIMIT" | "SOURCE_RPC_ERROR" | "SOURCE_HTTP_ERROR" | "SOURCE_TRANSPORT"
-        | "SOURCE_DEADLINE" => Some("PROVIDER_REQUEST_FAILED"),
+        | "SOURCE_DEADLINE" | "SOURCE_TIMEOUT" | "RESOURCE_LIMITED" => {
+            Some("PROVIDER_REQUEST_FAILED")
+        }
         _ => None,
     }
 }
@@ -74,7 +76,14 @@ fn attribute(mut error: Error, identities: impl Iterator<Item = Value>) -> Error
     } else {
         "Provider request failed"
     };
-    error.message = format!("{label}: {names}. {}", error.message);
+    if error
+        .details
+        .as_ref()
+        .and_then(|details| details.get("ownKeyHint"))
+        .is_none()
+    {
+        error.message = format!("{label}: {names}. {}", error.message);
+    }
     let mut details = match error.details.take() {
         None => json!({}),
         Some(value) if value.is_object() => value,

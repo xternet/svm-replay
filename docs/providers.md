@@ -63,6 +63,12 @@ selects that endpoint explicitly and does not read or forward Alchemy
 credentials. The SDK's signature and slot-start calls use the same CLI default.
 A TxLab rate limit or unavailable input does not switch to a paid provider.
 
+Temporary TxLab quota, resource pressure, timeout and availability failures return
+exit status `75`. The JSON error carries the TxLab reason and docs link, when
+provided, under `error.details`, along with the own-key option. Wait the reported
+`retryAfterSeconds` before retrying or use `--provider alchemy --key env:API_ALCHEMY`.
+The CLI does not retry automatically.
+
 TxLab v1 supplies archive evidence, not initialized Banks. Exact-slot holder
 rankings are available for up to 100 accounts per mint, largest first.
 Requests over that limit fail without silently cutting the ranking. TxLab
