@@ -12,7 +12,7 @@ These workflow definitions are not proof that the six hosted targets have run.
 
 The input manifest pins source, licenses and a small historical qualification
 selection by URL, byte length and SHA-256. No provider credentials are used.
-The proposed validation-inputs-0.2.0 assets require separate publication approval;
+The inputs are published in the separate `svm-replay-test-inputs` repository;
 they are test inputs, not an official runtime or npm/crates release. Missing URLs
 or bad digests fail before execution. No alternate provider or retry is used.
 

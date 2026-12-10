@@ -6,7 +6,7 @@ import tarfile
 import urllib.request
 from pathlib import Path, PurePosixPath
 
-BASE = "https://github.com/xternet/svm-replay/releases/download/validation-inputs-0.2.0/"
+BASE = "https://github.com/xternet/svm-replay-test-inputs/releases/download/inputs-0.2.0/"
 NAMES = {"qualification.tar.gz", "worker-sources.tar.gz", "session-inputs.tar.gz",
          "coordinator-licenses.tar.gz", "original-catalog.json", "qualified-catalog.json",
          "public-selection.json"}
