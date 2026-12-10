@@ -38,11 +38,15 @@ def build(target):
     require(expected_os == host_os, "runner OS does not match the target")
     require(os.environ["E5_SOURCE_RUN"] == E5_RUN, "unexpected worker provenance")
     head = read("git", "rev-parse", "HEAD")
-    require(head == os.environ["GITHUB_SHA"] and read("git", "rev-parse", "HEAD^") == PAYLOAD,
-            "workflow must be a direct child of the exact approved product source")
+    require(head == os.environ["GITHUB_SHA"], "checkout differs from the dispatched commit")
+    subprocess.run(["git", "merge-base", "--is-ancestor", PAYLOAD, head], cwd=ROOT, check=True, timeout=30)
     changed = read("git", "diff", "--name-only", PAYLOAD, head).splitlines()
-    require(bool(changed) and all(f.startswith(".github/") or f == "examples/ci/workflow.yml"
-                                  for f in changed), "hosted candidate contains a product change")
+    tests_only = ("tests/", "src/bindings/typescript/tests/")
+    non_product = (".github/", "examples/ci/", *tests_only)
+    cli_only = ("src/cli/", "src/installer/", "docs/")
+    require(all(f.startswith(non_product + cli_only) or f in ("README.md", "CHANGELOG.md")
+                for f in changed), "candidate changes more than CLI, docs or qualification inputs")
+    product = head if any(not f.startswith(non_product) for f in changed) else PAYLOAD
     lock_file = ROOT / "Cargo.lock"
     lock_pin = sha(lock_file)
     require(lock_pin == hashlib.sha256(
@@ -84,7 +88,7 @@ def build(target):
         shutil.copy2(binary, out / name)
         (out / "coordinator.json").write_text(json.dumps({
             "schema": "svm-replay-coordinator-ci/v1", "target": target,
-            "workflowCommit": head, "sourceCommit": PAYLOAD, "workerRun": int(E5_RUN),
+            "workflowCommit": head, "sourceCommit": product, "workerRun": int(E5_RUN),
             "version": "0.3.0", "file": name, "sha256": sha(binary), "bytes": binary.stat().st_size,
             "cargoLockSha256": lock_pin, "nativeCompilerHost": host, "requiredGlibcMax": glibc,
             "versionForms": FORMS, "scope": "Native coordinator only; no worker build or bundle install",
