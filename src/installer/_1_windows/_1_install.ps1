@@ -3,6 +3,8 @@ function Install-NativeBundle([string]$Payload, [string]$Prefix, [string]$BinDir
     $bundle = Join-Path $Payload 'bundle/bundle.json'
     if (!(Test-Path -LiteralPath $binary -PathType Leaf)) { throw 'INSTALL_ERROR: missing native CLI binary' }
     if (!(Test-Path -LiteralPath $bundle -PathType Leaf)) { throw 'INSTALL_ERROR: missing bundle manifest' }
+    $version = & $binary --version
+    if ($LASTEXITCODE -ne 0 -or $version -isnot [string] -or $version -cne 'svm-replay 0.3.0') { throw 'INSTALL_ERROR: native CLI version mismatch: expected svm-replay 0.3.0' }
     $pin = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
     & $binary doctor --bundle $bundle --bundle-sha256 $pin
     if ($LASTEXITCODE -ne 0) { throw 'INSTALL_ERROR: bundle verification failed' }

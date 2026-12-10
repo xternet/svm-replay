@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {existsSync, mkdirSync, symlinkSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
-import {archive, fixture, root} from "./fixtures.mjs";
+import {archive, digest, fixture, root} from "./fixtures.mjs";
 
 const pwsh=process.env.SVM_REPLAY_TEST_PWSH ?? "pwsh";
 const available=spawnSync(pwsh,["-NoLogo","-NoProfile","-Command","$PSVersionTable.PSVersion.ToString()"],{encoding:"utf8"}).status===0;
@@ -26,6 +26,22 @@ test("PowerShell refuses an archive missing its native CLI",{skip:!available},t=
     const f=fixture(t),a=archive(f),r=invoke(f,"missing",a.path);
     assert.notEqual(r.status,0);assert.match(r.stderr,/missing.*CLI/);
     assert.equal(existsSync(join(f.temp,"installed")),false);
+});
+test("the Windows 0.3.0 wrapper refuses a real older release before writing an installation",{
+    skip:!available || process.platform!=="win32" || !process.env.SVM_REPLAY_INSTALL_TEST_OLD_ARCHIVE,
+    timeout:600000,
+},t=>{
+    const f=fixture(t),path=process.env.SVM_REPLAY_INSTALL_TEST_OLD_ARCHIVE;
+    const pin=process.env.SVM_REPLAY_INSTALL_TEST_OLD_ARCHIVE_SHA256;
+    assert.match(pin,/^[0-9a-f]{64}$/,"supply an independently recorded old archive pin");
+    assert.equal(digest(path),pin);
+    const result=spawnSync(pwsh,["-NoLogo","-NoProfile","-File",join(root,"install.ps1"),
+        "-Archive",path,"-Sha256",pin,"-Prefix",f.prefix,"-BinDir",f.bin],{encoding:"utf8",timeout:180000});
+    assert.equal(result.error,undefined);
+    assert.equal(result.status,1,result.stdout+result.stderr);
+    assert.match(result.stderr,/native CLI version mismatch: expected svm-replay 0\.3\.0/);
+    assert.equal(existsSync(f.prefix),false);
+    assert.equal(existsSync(f.bin),false);
 });
 test("PowerShell refuses a corrupt archive",{skip:!available},t=>{
     const f=fixture(t),path=join(f.directory,"corrupt.tar.gz");writeFileSync(path,"not gzip");

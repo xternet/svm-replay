@@ -4,6 +4,7 @@ install_bundle() {
     binary=$bundle/bin/svm-replay
     [ -f "$binary" ] && [ -x "$binary" ] || fail 'missing executable native CLI binary'
     [ -f "$bundle/bundle.json" ] || fail 'missing bundle manifest'
+    version=$("$binary" --version) && [ "$version" = 'svm-replay 0.3.0' ] || fail 'native CLI version mismatch: expected svm-replay 0.3.0'
     bundle_pin=$(sha256 "$bundle/bundle.json")
     "$binary" doctor --bundle "$bundle/bundle.json" --bundle-sha256 "$bundle_pin" || fail 'bundle verification failed'
     mkdir -p -- "$(dirname -- "$prefix")"
