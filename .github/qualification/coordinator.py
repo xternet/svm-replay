@@ -16,7 +16,7 @@ from native_host import require_binary_arch, require_glibc_version, require_nati
 PAYLOAD = "66bb96cc1a226b197a750b2cfb311bac57dfb9bc"
 E5_RUN = "47921792679"
 # 0.3.1 moves yanked serde, pin-project-lite and yoke-derive lock rows; workers are unchanged.
-LOCK_SHA256 = "b01e953fca7a29e58873bb4b82ff146cf0654ebe5b3320fb719e31d2ce377e10"
+LOCK_SHA256 = "92cac64ad4734d5a88484d3797ba2ad29c341940ccf17ede2223013effa43e0f"
 FORMS = ("-v", "-V", "--version", "-version", "--v", "--V", "version")
 
 
