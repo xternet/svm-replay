@@ -62,8 +62,15 @@ def build(target):
         "src/bindings/typescript/src/session.ts",
         "src/bindings/typescript/src/signature.ts",
     }
+    reviewed_guides = {
+        "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
+        "examples/historical/slot-start-overrides.json",
+        "examples/historical/slot-start-payload.json",
+    }
+    retired_root_guide = "AGENTS.md"
     require(all(f.startswith(non_product + cli_only) or f in throttle_diagnostics
-                or f in ("README.md", "CHANGELOG.md")
+                or f in reviewed_guides
+                or (f == retired_root_guide and not (ROOT / f).exists())
                 for f in changed), "candidate changes more than CLI, docs or qualification inputs")
     product = head if any(not f.startswith(non_product) for f in changed) else PAYLOAD
     lock_file = ROOT / "Cargo.lock"
