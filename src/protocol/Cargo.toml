@@ -1,6 +1,6 @@
 [package]
 name = "svm-replay-protocol"
-version = "0.3.0"
+version = "0.3.1"
 license = "Apache-2.0"
 description = "Typed requests, runtime identities and evidence contracts for SVM Replay"
 edition = "2021"
@@ -15,7 +15,7 @@ keywords = ["solana", "svm", "replay", "simulation", "debugging"]
 autotests = false
 
 [dependencies]
-serde = { version = "=1.0.229", features = ["derive"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.149", features = ["arbitrary_precision", "raw_value"] }
 sha2 = "=0.10.9"
 base64 = "=0.22.1"

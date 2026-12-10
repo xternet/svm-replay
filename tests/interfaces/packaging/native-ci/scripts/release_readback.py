@@ -41,8 +41,8 @@ def readback(root: Path, checksums_sha256: str, version: str, source: str, targe
     if (release["version"] != version or provenance["version"] != version
             or provenance["reviewedSourceCommit"] != source):
         raise ValueError("release version or reviewed source differs")
-    # 0.3.0 has no Intel Mac prebuilt. Retain the historical matrix for 0.2.0.
-    platforms = PLATFORMS - {"macos-x86_64"} if version == "0.3.0" else PLATFORMS
+    # 0.3.x has no Intel Mac prebuilt. Retain the historical matrix for 0.2.0.
+    platforms = PLATFORMS - {"macos-x86_64"} if version in {"0.3.0", "0.3.1"} else PLATFORMS
     selection, producers = index(release, platforms), index(provenance, platforms)
     checked = set(targets)
     if len(targets) != len(checked) or not checked <= platforms:

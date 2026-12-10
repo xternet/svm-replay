@@ -5,7 +5,7 @@ Competition links remain unset until submission publication is approved.
 | Destination | URL |
 | --- | --- |
 | Repository | `{{REPO_URL}}` |
-| Release | [SVM Replay 0.3.0](https://github.com/xternet/svm-replay/releases/tag/v0.3.0) |
+| Release | [SVM Replay 0.3.1](https://github.com/xternet/svm-replay/releases/tag/v0.3.1) |
 | App | `{{APP_URL}}` |
 | Submission | `{{SUBMISSION_URL}}` |
 | Demo video | `{{VIDEO_URL}}` |

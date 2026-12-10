@@ -13,7 +13,7 @@ try {
         $temporary = Join-Path ([IO.Path]::GetTempPath()) ('svm-replay-bootstrap-' + [guid]::NewGuid())
         [IO.Directory]::CreateDirectory($temporary) | Out-Null
         $owner = $temporary
-        $base = 'https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/src/installer/_1_windows'
+        $base = 'https://raw.githubusercontent.com/xternet/svm-replay/v0.3.1/src/installer/_1_windows'
         foreach ($file in 'main.ps1','_0_archive.ps1','_1_install.ps1') {
             Invoke-WebRequest -UseBasicParsing -Uri "$base/$file" -OutFile (Join-Path $owner $file) -TimeoutSec 120
         }

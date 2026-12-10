@@ -1,4 +1,4 @@
-"""Build only the frozen 0.3.0 coordinator. Worker bundles are packed off-runner."""
+"""Build only the frozen 0.3.1 coordinator. Worker bundles are packed off-runner."""
 import hashlib
 import json
 import os
@@ -15,6 +15,8 @@ from native_host import require_binary_arch, require_glibc_version, require_nati
 
 PAYLOAD = "66bb96cc1a226b197a750b2cfb311bac57dfb9bc"
 E5_RUN = "47921792679"
+# 0.3.1 moves yanked serde, pin-project-lite and yoke-derive lock rows; workers are unchanged.
+LOCK_SHA256 = "b01e953fca7a29e58873bb4b82ff146cf0654ebe5b3320fb719e31d2ce377e10"
 FORMS = ("-v", "-V", "--version", "-version", "--v", "--V", "version")
 
 
@@ -67,17 +69,21 @@ def build(target):
         "examples/historical/slot-start-overrides.json",
         "examples/historical/slot-start-payload.json",
     }
+    # 0.3.1: serde pin and release version only.
+    release_manifests = {
+        "Cargo.toml", "Cargo.lock", "src/engine/Cargo.toml", "src/protocol/Cargo.toml", "src/store/Cargo.toml",
+        "src/bindings/typescript/package.json", "src/bindings/typescript/package-lock.json",
+        "examples/package-lock.json", "install.sh", "install.ps1",
+    }
     retired_root_guide = "AGENTS.md"
     require(all(f.startswith(non_product + cli_only) or f in throttle_diagnostics
-                or f in reviewed_guides
+                or f in reviewed_guides or f in release_manifests
                 or (f == retired_root_guide and not (ROOT / f).exists())
                 for f in changed), "candidate changes more than CLI, docs or qualification inputs")
     product = head if any(not f.startswith(non_product) for f in changed) else PAYLOAD
     lock_file = ROOT / "Cargo.lock"
     lock_pin = sha(lock_file)
-    require(lock_pin == hashlib.sha256(
-        subprocess.check_output(["git", "show", f"{PAYLOAD}:Cargo.lock"], cwd=ROOT, timeout=30)
-    ).hexdigest(), "checkout Cargo.lock differs")
+    require(lock_pin == LOCK_SHA256, "checkout Cargo.lock differs")
 
     suffix = {"linux": "unknown-linux-gnu", "macos": "apple-darwin", "windows": "pc-windows-msvc"}[host_os]
     tool = f"1.94.0-{arch}-{suffix}"
@@ -106,7 +112,7 @@ def build(target):
         for form in FORMS:
             result = subprocess.run([binary, form], cwd=scratch, check=True, capture_output=True,
                                     text=True, timeout=30)
-            require(result.stdout == "svm-replay 0.3.0\n" and not result.stderr,
+            require(result.stdout == "svm-replay 0.3.1\n" and not result.stderr,
                     f"installed-version spelling failed: {form}")
         require(sha(lock_file) == lock_pin, "build changed Cargo.lock")
         out = ROOT / "coordinator-output"
@@ -115,7 +121,7 @@ def build(target):
         (out / "coordinator.json").write_text(json.dumps({
             "schema": "svm-replay-coordinator-ci/v1", "target": target,
             "workflowCommit": head, "sourceCommit": product, "workerRun": int(E5_RUN),
-            "version": "0.3.0", "file": name, "sha256": sha(binary), "bytes": binary.stat().st_size,
+            "version": "0.3.1", "file": name, "sha256": sha(binary), "bytes": binary.stat().st_size,
             "cargoLockSha256": lock_pin, "nativeCompilerHost": host, "requiredGlibcMax": glibc,
             "versionForms": FORMS, "scope": "Native coordinator only; no worker build or bundle install",
         }, indent=2) + "\n")

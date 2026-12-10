@@ -116,7 +116,7 @@ test("an unrelated launcher or symlink is never overwritten",unix,t=>{
     }
 });
 
-test("the 0.3.0 wrapper refuses a real older release before writing an installation",{
+test("the 0.3.1 wrapper refuses a real older release before writing an installation",{
     skip:process.platform==="win32" || !process.env.SVM_REPLAY_INSTALL_TEST_OLD_ARCHIVE,
     timeout:600000,
 },t=>{
@@ -124,7 +124,7 @@ test("the 0.3.0 wrapper refuses a real older release before writing an installat
     const pin=process.env.SVM_REPLAY_INSTALL_TEST_OLD_ARCHIVE_SHA256;
     assert.match(pin,/^[0-9a-f]{64}$/,"supply an independently recorded old archive pin");
     assert.equal(digest(path),pin);
-    refused(f,run(f,["--archive",path,"--sha256",pin]),/native CLI version mismatch: expected svm-replay 0\.3\.0/);
+    refused(f,run(f,["--archive",path,"--sha256",pin]),/native CLI version mismatch: expected svm-replay 0\.3\.1/);
 });
 
 test("a real release installs, verifies all workers and executes its offline demo",{
@@ -138,12 +138,12 @@ test("a real release installs, verifies all workers and executes its offline dem
     f.prefix=join(f.directory,"native 'quoted' installation");
     const result=run(f,["--archive",path,"--sha256",pin]);
     assert.equal(result.error,undefined);assert.equal(result.status,0,result.stderr+result.stdout);
-    assert.match(result.stdout,/Installed SVM Replay 0\.3\.0:/);
+    assert.match(result.stdout,/Installed SVM Replay 0\.3\.1:/);
     assert.doesNotMatch(result.stdout,/svm-replay-capabilities\/v1/);
     assert.deepEqual(readdirSync(f.temp),[]);
     const launcher=join(f.bin,"svm-replay");
     const version=spawnSync(launcher,["--version"],{encoding:"utf8",timeout:30000});
-    assert.equal(version.status,0,version.stderr);assert.equal(version.stdout.trim(),"svm-replay 0.3.0");
+    assert.equal(version.status,0,version.stderr);assert.equal(version.stdout.trim(),"svm-replay 0.3.1");
     for(const args of [["doctor","--json"],["demo","--example","default","--json"]]){
         const r=spawnSync(launcher,args,{encoding:"utf8",timeout:180000,maxBuffer:4*1024*1024});
         assert.equal(r.error,undefined);assert.equal(r.status,0,r.stderr+r.stdout);

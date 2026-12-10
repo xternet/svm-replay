@@ -18,12 +18,12 @@ New in 0.3.0: replay historical transactions without an API key.
 svm-replay --tx 3HgM2g6aYYV9yTSjd59qoNnK9bpq5x3DkGugzYeL5P5Rttu8mcpSGgJzwm4oiMhDA14N1bDcaTPQwMgZJ98Lp2RB
 ```
 
-## Install 0.3.0
+## Install 0.3.1
 
 Linux / macOS (Apple Silicon) / WSL2:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.3.1/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 svm-replay demo
 ```
@@ -31,7 +31,7 @@ svm-replay demo
 Windows (PowerShell):
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.ps1).Content))
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/xternet/svm-replay/v0.3.1/install.ps1).Content))
 $env:PATH = "$env:LOCALAPPDATA\svm-replay\bin;$env:PATH"
 svm-replay demo
 ```
@@ -39,7 +39,7 @@ svm-replay demo
 The native installer and offline demo require neither a compiler nor an API key.
 Intel macOS builds from source. [Installation](docs/installation.md).
 
-<sub>SDKs: <code>npm install @xternet/svm-replay@0.3.0</code> · <code>cargo add svm-replay-engine@0.3.0</code> with a matching native bundle.</sub>
+<sub>SDKs: <code>npm install @xternet/svm-replay@0.3.1</code> · <code>cargo add svm-replay-engine@0.3.1</code> with a matching native bundle.</sub>
 
 ## Setup
 

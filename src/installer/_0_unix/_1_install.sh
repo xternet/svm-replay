@@ -15,7 +15,7 @@ install_bundle() {
     binary=$bundle/bin/svm-replay
     [ -f "$binary" ] && [ -x "$binary" ] || fail 'missing executable native CLI binary'
     [ -f "$bundle/bundle.json" ] || fail 'missing bundle manifest'
-    version=$("$binary" --version) && [ "$version" = 'svm-replay 0.3.0' ] || fail 'native CLI version mismatch: expected svm-replay 0.3.0'
+    version=$("$binary" --version) && [ "$version" = 'svm-replay 0.3.1' ] || fail 'native CLI version mismatch: expected svm-replay 0.3.1'
     bundle_pin=$(sha256 "$bundle/bundle.json")
     check_bundle 'bundle verification failed' "$binary" doctor --json \
         --bundle "$bundle/bundle.json" --bundle-sha256 "$bundle_pin"
@@ -32,6 +32,6 @@ install_bundle() {
     quoted=$(printf '%s' "$prefix/bin/svm-replay" | sed "s/'/'\\\\''/g")
     (set -C; printf '#!/bin/sh\nexec '\''%s'\'' "$@"\n' "$quoted" > "$bin_dir/svm-replay") || fail 'launcher already exists or cannot be created'
     chmod 755 "$bin_dir/svm-replay" || fail 'cannot make launcher executable'
-    printf '\nInstalled SVM Replay 0.3.0: %s\n' "$prefix"
+    printf '\nInstalled SVM Replay 0.3.1: %s\n' "$prefix"
     printf 'Add this directory to PATH if needed: %s\nVerify: svm-replay --version\nThen run: svm-replay demo\n' "$bin_dir"
 }

@@ -26,29 +26,29 @@ on:
         required: false
         default: false
       reuse_run:
-        description: Retained worker provenance (0.3.0 prep defaults to run 47921792679)
+        description: Retained worker provenance (0.3.x prep defaults to run 47921792679)
         type: string
         required: false
         default: ''
       reuse_hosts:
-        description: Legacy input (0.3.0 prep always builds all five coordinators)
+        description: Legacy input (0.3.x prep always builds all five coordinators)
         type: choice
         options: [macos, windows]
         default: windows
       refresh_coordinator:
-        description: Legacy input (0.3.0 prep always rebuilds only the CLI by default)
+        description: Legacy input (0.3.x prep always rebuilds only the CLI by default)
         type: boolean
         default: false
 permissions:
   contents: read
 jobs:
   retained-native:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/0.3.0-prep' && !inputs.native && !inputs.wsl_probe
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/0.3.1-prep' && !inputs.native && !inputs.wsl_probe
     uses: ./.github/workflows/reuse-candidate.yml
     with:
       source_run: ${{ inputs.reuse_run || '47921792679' }}
   portable-sdk:
-    if: github.event_name != 'workflow_dispatch' || (github.ref != 'refs/heads/release/0.3.0-prep' && !inputs.native && !inputs.wsl_probe && !inputs.reuse_run)
+    if: github.event_name != 'workflow_dispatch' || (github.ref != 'refs/heads/release/0.3.1-prep' && !inputs.native && !inputs.wsl_probe && !inputs.reuse_run)
     strategy:
       fail-fast: false
       matrix:
@@ -82,7 +82,7 @@ jobs:
         working-directory: src/bindings/typescript
         run: npm pack --dry-run
   offline-checks:
-    if: github.event_name != 'workflow_dispatch' || (github.ref != 'refs/heads/release/0.3.0-prep' && !inputs.native && !inputs.wsl_probe && !inputs.reuse_run)
+    if: github.event_name != 'workflow_dispatch' || (github.ref != 'refs/heads/release/0.3.1-prep' && !inputs.native && !inputs.wsl_probe && !inputs.reuse_run)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

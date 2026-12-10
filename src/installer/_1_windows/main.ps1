@@ -6,11 +6,11 @@ foreach ($file in '_0_archive.ps1','_1_install.ps1') {
     . ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $Owner $file))))
 }
 if ($Help) {
-    Write-Output 'SVM Replay 0.3.0: -Prefix NEW_DIRECTORY -BinDir DIRECTORY; offline: -Archive FILE -Sha256 TRUSTED_SHA256'
+    Write-Output 'SVM Replay 0.3.1: -Prefix NEW_DIRECTORY -BinDir DIRECTORY; offline: -Archive FILE -Sha256 TRUSTED_SHA256'
     return
 }
 if ($env:OS -ne 'Windows_NT') { throw 'INSTALL_ERROR: use install.sh on Unix' }
-if (!$Prefix) { $Prefix = Join-Path $env:LOCALAPPDATA 'svm-replay\installations\0.3.0' }
+if (!$Prefix) { $Prefix = Join-Path $env:LOCALAPPDATA 'svm-replay\installations\0.3.1' }
 if (!$BinDir) { $BinDir = Join-Path $env:LOCALAPPDATA 'svm-replay\bin' }
 $Prefix = [IO.Path]::GetFullPath($Prefix)
 $BinDir = [IO.Path]::GetFullPath($BinDir)
@@ -29,8 +29,8 @@ try {
     if ($Archive) { Copy-Item -LiteralPath $Archive -Destination $privateArchive } else {
         $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
         $cpu = switch ($arch) { 'AMD64' { 'x86_64' } 'ARM64' { 'aarch64' } default { throw 'INSTALL_ERROR: unsupported CPU' } }
-        $file = "svm-replay-0.3.0-windows-$cpu.tar.gz"
-        $base = 'https://github.com/xternet/svm-replay/releases/download/v0.3.0'
+        $file = "svm-replay-0.3.1-windows-$cpu.tar.gz"
+        $base = 'https://github.com/xternet/svm-replay/releases/download/v0.3.1'
         $sums = Join-Path $work 'SHA256SUMS'
         Invoke-WebRequest -UseBasicParsing -Uri "$base/SHA256SUMS" -OutFile $sums -TimeoutSec 120
         $matches = @(Get-Content -LiteralPath $sums | Where-Object { $_ -cmatch ('^[0-9a-f]{64}  ' + [regex]::Escape($file) + '$') })

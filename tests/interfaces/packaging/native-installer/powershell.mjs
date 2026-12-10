@@ -27,7 +27,7 @@ test("PowerShell refuses an archive missing its native CLI",{skip:!available},t=
     assert.notEqual(r.status,0);assert.match(r.stderr,/missing.*CLI/);
     assert.equal(existsSync(join(f.temp,"installed")),false);
 });
-test("the Windows 0.3.0 wrapper refuses a real older release before writing an installation",{
+test("the Windows 0.3.1 wrapper refuses a real older release before writing an installation",{
     skip:!available || process.platform!=="win32" || !process.env.SVM_REPLAY_INSTALL_TEST_OLD_ARCHIVE,
     timeout:600000,
 },t=>{
@@ -39,7 +39,7 @@ test("the Windows 0.3.0 wrapper refuses a real older release before writing an i
         "-Archive",path,"-Sha256",pin,"-Prefix",f.prefix,"-BinDir",f.bin],{encoding:"utf8",timeout:180000});
     assert.equal(result.error,undefined);
     assert.equal(result.status,1,result.stdout+result.stderr);
-    assert.match(result.stderr,/native CLI version mismatch: expected svm-replay 0\.3\.0/);
+    assert.match(result.stderr,/native CLI version mismatch: expected svm-replay 0\.3\.1/);
     assert.equal(existsSync(f.prefix),false);
     assert.equal(existsSync(f.bin),false);
 });

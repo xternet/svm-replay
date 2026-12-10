@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   coordinator:
-    if: github.ref == 'refs/heads/release/0.3.0-prep' && github.repository == 'xternet/svm-replay' && !github.event.repository.private
+    if: github.ref == 'refs/heads/release/0.3.1-prep' && github.repository == 'xternet/svm-replay' && !github.event.repository.private
     strategy:
       fail-fast: true
       matrix:

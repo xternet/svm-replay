@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-11
+
+- Fixes `cargo add` in new projects: moves the serde pin off a yanked version.
+
 ## 0.3.0 — 2026-12-10
 
 What's new:

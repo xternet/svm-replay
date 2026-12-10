@@ -23,7 +23,7 @@ def installer_environment(shell: str, inherited: dict[str, str]) -> dict[str, st
 
 def require_installed_families(doctor: dict, version: str) -> None:
     legacy = ["v2-2", "v2-3", "v3-0", "v3-1", "v4-0", "v4-1", "v4-2"]
-    expected = {"0.2.0": legacy, "0.3.0": [*legacy, "v4-4"]}
+    expected = {"0.2.0": legacy, "0.3.0": [*legacy, "v4-4"], "0.3.1": [*legacy, "v4-4"]}
     release = version.split("+", 1)[0].split("-", 1)[0]
     if release not in expected:
         raise ValueError(f"No native installation family policy for {version}")

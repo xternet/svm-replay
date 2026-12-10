@@ -1,7 +1,7 @@
 # Local installation
 
-For 0.3.0, select a native bundle from the
-[GitHub release](https://github.com/xternet/svm-replay/releases/tag/v0.3.0)
+For 0.3.1, select a native bundle from the
+[GitHub release](https://github.com/xternet/svm-replay/releases/tag/v0.3.1)
 matching your OS and architecture; [qualification status](validation.md) is separate
 from implementation support. Worker binaries are reviewed/pinned separately from the coordinator.
 Use the installer and native archive from the same version.
@@ -13,7 +13,7 @@ include the Apache-2.0 license and project notice.
 On Linux and macOS (Apple Silicon):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.3.1/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 svm-replay --version
 svm-replay demo
@@ -22,17 +22,17 @@ svm-replay demo
 Windows, in PowerShell:
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.ps1).Content))
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/xternet/svm-replay/v0.3.1/install.ps1).Content))
 $env:PATH = "$env:LOCALAPPDATA\svm-replay\bin;$env:PATH"
 svm-replay --version
 svm-replay demo
 ```
 
-These URLs are pinned to 0.3.0. No Node.js or Rust compiler is required.
+These URLs are pinned to 0.3.1. No Node.js or Rust compiler is required.
 `doctor` and `runtimes` check the local runtime catalog and workers. A completed
 report is not a platform qualification. Consult the release's [validation](validation.md).
 Check that `svm-replay --version` reports the version you installed. Starting in
-0.3.0, you can also use `-v`, `-V`, `-version`, `--v`, `--V`, or `svm-replay version`.
+0.3.1, you can also use `-v`, `-V`, `-version`, `--v`, `--V`, or `svm-replay version`.
 The scripts need `tar`; Unix also needs `curl` and `sha256sum` or `shasum`.
 They select the native OS/CPU archive, verify it against the release's `SHA256SUMS`,
 reject unsafe archive entries, and delegate bundle/worker verification to the native CLI.
@@ -46,8 +46,8 @@ For review before execution, download `install.sh`/`install.ps1` and the matchin
 run from that checkout without any network calls:
 
 ```sh
-sh ./install.sh --archive ./svm-replay-0.3.0-linux-x86_64.tar.gz --sha256 "$ARCHIVE_SHA256" \
-  --prefix "$HOME/.local/share/svm-replay/installations/0.3.0" --bin-dir "$HOME/.local/bin"
+sh ./install.sh --archive ./svm-replay-0.3.1-linux-x86_64.tar.gz --sha256 "$ARCHIVE_SHA256" \
+  --prefix "$HOME/.local/share/svm-replay/installations/0.3.1" --bin-dir "$HOME/.local/bin"
 ```
 
 The PowerShell equivalent accepts `-Archive`, `-Sha256`, `-Prefix` and `-BinDir`.
@@ -72,12 +72,12 @@ that launcher's file before running the new install command:
 - Windows: rename `%LOCALAPPDATA%\svm-replay\bin\svm-replay.cmd` to `svm-replay-0.2.0.cmd` in the same directory.
 
 Use your configured launcher path if you chose a custom install location. Leave the
-0.2.0 bundle and data directory in place. The 0.3.0 installer uses a separate bundle
+0.2.0 bundle and data directory in place. The 0.3.1 installer uses a separate bundle
 directory. After installing, check `svm-replay --version` and run `svm-replay demo`.
 To roll back, move the new launcher aside and restore the old launcher name.
 
 If you installed via npm instead, upgrade the npm package and activate a newly
-verified 0.3.0 native bundle using [the npm installation steps](#guided-offline-installation).
+verified 0.3.1 native bundle using [the npm installation steps](#guided-offline-installation).
 
 ## Packages
 
@@ -90,7 +90,7 @@ verified 0.3.0 native bundle using [the npm installation steps](#guided-offline-
 Install the SDK from npm (Node.js 22+):
 
 ```sh
-npm install @xternet/svm-replay@0.3.0
+npm install @xternet/svm-replay@0.3.1
 ```
 
 This installs the SDK and launcher, not the native runtime bundle. Install that
@@ -156,7 +156,7 @@ trusted release checksums. Put the archive beside the manifest. With Node 22+
 and `tar` installed:
 
 ```sh
-npx --package @xternet/svm-replay@0.3.0 svm-replay-install \
+npx --package @xternet/svm-replay@0.3.1 svm-replay-install \
   --release ./release.json --sha256 "$RELEASE_SHA256" --output ./svm-replay
 ```
 
@@ -167,7 +167,7 @@ settings. `npx` may fetch the npm package; the installer itself is offline.
 PowerShell:
 
 ```powershell
-npx --package @xternet/svm-replay@0.3.0 svm-replay-install --release .\release.json --sha256 $env:RELEASE_SHA256 --output .\svm-replay
+npx --package @xternet/svm-replay@0.3.1 svm-replay-install --release .\release.json --sha256 $env:RELEASE_SHA256 --output .\svm-replay
 .\svm-replay\bin\svm-replay.exe demo
 ```
 
@@ -184,7 +184,7 @@ files against modification. That local record is not a digital signature.
 To get the short command through npm (after publication):
 
 ```sh
-npm install -g @xternet/svm-replay@0.3.0
+npm install -g @xternet/svm-replay@0.3.1
 svm-replay-install --release ./release.json --sha256 "$RELEASE_SHA256" --output ./svm-replay --activate
 svm-replay doctor
 svm-replay --demo
@@ -268,7 +268,7 @@ npm ci --ignore-scripts
 npm test
 npm pack
 # In a separate consumer project:
-npm install /absolute/path/xternet-svm-replay-0.3.0.tgz
+npm install /absolute/path/xternet-svm-replay-0.3.1.tgz
 ```
 
 The tarball includes compiled ESM and declarations, a Node type-only dependency, no runtime dependencies or
@@ -276,7 +276,7 @@ postinstall scripts. Node 22 and Bun are tested callers; both still need qualifi
 native workers. `Replay.open({bundlePath, bundleSha256, ...})` verifies the install.
 See the [SDK guide](../src/bindings/typescript/README.md) and [integration examples](integrations.md).
 
-The npm package for this release is `@xternet/svm-replay@0.3.0`. No PyPI package
+The npm package for this release is `@xternet/svm-replay@0.3.1`. No PyPI package
 is claimed; other languages can call the JSON CLI and retain its receipts.
 
 ## Clean-environment installation check

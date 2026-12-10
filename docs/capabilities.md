@@ -1,6 +1,6 @@
 # Capabilities and interface gaps
 
-This page describes the 0.3.0 source and interfaces. Implemented does not mean every historical
+This page describes the 0.3.1 source and interfaces. Implemented does not mean every historical
 transaction, provider or platform path has been qualified. See [validation](validation.md).
 The unfinished keyboard debugger is excluded; the engine and hidden JSONL bridge
 remain experimental for future work.

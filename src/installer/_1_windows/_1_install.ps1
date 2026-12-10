@@ -4,7 +4,7 @@ function Install-NativeBundle([string]$Payload, [string]$Prefix, [string]$BinDir
     if (!(Test-Path -LiteralPath $binary -PathType Leaf)) { throw 'INSTALL_ERROR: missing native CLI binary' }
     if (!(Test-Path -LiteralPath $bundle -PathType Leaf)) { throw 'INSTALL_ERROR: missing bundle manifest' }
     $version = & $binary --version
-    if ($LASTEXITCODE -ne 0 -or $version -isnot [string] -or $version -cne 'svm-replay 0.3.0') { throw 'INSTALL_ERROR: native CLI version mismatch: expected svm-replay 0.3.0' }
+    if ($LASTEXITCODE -ne 0 -or $version -isnot [string] -or $version -cne 'svm-replay 0.3.1') { throw 'INSTALL_ERROR: native CLI version mismatch: expected svm-replay 0.3.1' }
     $pin = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash.ToLowerInvariant()
     & $binary doctor --bundle $bundle --bundle-sha256 $pin
     if ($LASTEXITCODE -ne 0) { throw 'INSTALL_ERROR: bundle verification failed' }
@@ -25,7 +25,7 @@ function Install-NativeBundle([string]$Payload, [string]$Prefix, [string]$BinDir
         $bytes = [Text.Encoding]::ASCII.GetBytes($text)
         $stream.Write($bytes, 0, $bytes.Length)
     } finally { $stream.Dispose() }
-    Write-Output "Installed SVM Replay 0.3.0: $Prefix"
+    Write-Output "Installed SVM Replay 0.3.1: $Prefix"
     Write-Output "Add this directory to PATH if needed: $BinDir"
     Write-Output 'Verify: svm-replay --version'
     Write-Output 'Then run: svm-replay demo'
