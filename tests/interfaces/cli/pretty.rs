@@ -155,3 +155,21 @@ fn json_forces_compact_terminal_unless_pretty_is_explicit() {
         format!("{}\n", serde_json::to_string_pretty(&value).unwrap())
     );
 }
+
+#[test]
+fn missing_payload_reports_a_plain_typed_input_error() {
+    let output = invoke(&[
+        "--json",
+        "--tx",
+        &"1".repeat(64),
+        "--replace",
+        "@missing.json",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stderr.is_empty());
+    let receipt: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(receipt["error"]["code"], "INPUT_IO");
+    let message = receipt["error"]["message"].as_str().unwrap();
+    assert!(message.starts_with("open missing.json:"), "{message}");
+    assert!(!message.contains("(pid "), "{message}");
+}

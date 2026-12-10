@@ -50,7 +50,7 @@ pub(in super::super::super) struct Options {
                      account); \"program\": \"@arb.so\" puts a program there. Applied just before the\n\
                      first transaction that runs.")]
     pub(in super::super) overrides: Option<String>,
-    /// Print only these result fields (comma-separated); errors and checks always show.
+    /// Filter transaction result fields (comma-separated); receipt metadata, errors and checks stay visible.
     #[arg(long, value_name = "LIST", help_heading = help::OUTPUT, requires = "replay_target", value_delimiter = ',')]
     pub(in super::super) fields: Vec<String>,
     /// Save the JSON as DIR/<time>-<signature>.json and print only a short summary.

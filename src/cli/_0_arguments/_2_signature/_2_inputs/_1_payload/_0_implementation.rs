@@ -12,7 +12,7 @@ pub(in super::super::super) fn json_argument(input: &str) -> Result<Value, Error
             return Err(Error::new("INVALID_REQUEST", "@ requires a file path"));
         }
         read_bounded_file(Path::new(path), 16 * 1024 * 1024)
-            .map_err(|e| Error::new("INPUT_IO", e.to_string()))?
+            .map_err(|e| Error::new("INPUT_IO", e.message))?
     } else {
         input.as_bytes().to_vec()
     };
