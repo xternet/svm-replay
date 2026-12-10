@@ -27,6 +27,7 @@ function Install-NativeBundle([string]$Payload, [string]$Prefix, [string]$BinDir
     } finally { $stream.Dispose() }
     Write-Output "Installed SVM Replay 0.3.0: $Prefix"
     Write-Output "Add this directory to PATH if needed: $BinDir"
+    Write-Output 'Verify: svm-replay --version'
     Write-Output 'Then run: svm-replay demo'
 }
 

@@ -15,6 +15,8 @@ pub(in super::super) const OUTPUT: &str = "Output options";
 pub(in super::super) const PROVIDER: &str = "Provider and cache options";
 pub(in super::super) const LIMITS: &str = "Limit options";
 pub(in super::super) const PINNED: &str = "Pinned input options (advanced)";
+pub(in super::super) const VERSION_FORMS: [&str; 7] =
+    ["--version", "-v", "-V", "-version", "--v", "--V", "version"];
 pub(in super::super) fn command() -> clap::Command {
     let styles = Styles::styled()
         .header(HEADER)
@@ -25,6 +27,17 @@ pub(in super::super) fn command() -> clap::Command {
         .context_value(DIM);
     let name = format!("{LITERAL}svm-replay{LITERAL:#}");
     let command = public::commands(Args::command())
+        .disable_version_flag(true)
+        .arg(
+            clap::Arg::new("version")
+                .long("version")
+                .short('v')
+                .visible_short_alias('V')
+                .visible_aliases(["v", "V"])
+                .action(clap::ArgAction::SetTrue)
+                .help("Print the installed version (also -version)"),
+        )
+        .subcommand(clap::Command::new("version").about("Print the installed version"))
         .styles(styles)
         .override_usage(format!(
             "{name} {LITERAL}tx{LITERAL:#} {PLACEHOLDER}<SIGNATURE>{PLACEHOLDER:#} [OPTIONS]\n       \

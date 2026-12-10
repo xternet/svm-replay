@@ -20,5 +20,5 @@ install_bundle() {
     (set -C; printf '#!/bin/sh\nexec '\''%s'\'' "$@"\n' "$quoted" > "$bin_dir/svm-replay") || fail 'launcher already exists or cannot be created'
     chmod 755 "$bin_dir/svm-replay" || fail 'cannot make launcher executable'
     printf '\nInstalled SVM Replay 0.3.0: %s\n' "$prefix"
-    printf 'Add this directory to PATH if needed: %s\nThen run: svm-replay demo\n' "$bin_dir"
+    printf 'Add this directory to PATH if needed: %s\nVerify: svm-replay --version\nThen run: svm-replay demo\n' "$bin_dir"
 }

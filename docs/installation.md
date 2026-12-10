@@ -16,6 +16,7 @@ For 0.2.0 on Linux/macOS:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.2.0/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
+svm-replay --version
 svm-replay demo
 ```
 
@@ -24,10 +25,13 @@ Windows, in PowerShell:
 ```powershell
 & ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/xternet/svm-replay/v0.2.0/install.ps1).Content))
 $env:PATH = "$env:LOCALAPPDATA\svm-replay\bin;$env:PATH"
+svm-replay --version
 svm-replay demo
 ```
 
 These URLs are pinned to 0.2.0. No Node.js or Rust compiler is required.
+Check that `svm-replay --version` reports the version you installed. Starting in
+0.3.0, you can also use `-v`, `-V`, `-version`, `--v`, `--V`, or `svm-replay version`.
 The scripts need `tar`; Unix also needs `curl` and `sha256sum` or `shasum`.
 They select the native OS/CPU archive, verify it against the release's `SHA256SUMS`,
 reject unsafe archive entries, and delegate bundle/worker verification to the native CLI.

@@ -18,6 +18,7 @@ What's new:
   Missing exact historical data still prevents an exact replay.
 - **Recent-slot fees.** Fee reconstruction uses block-bound evidence for
   post-Alpenglow blocks without vote-transaction fee witnesses.
+- **Version aliases.** Added `-v`, `-version`, `--v`, `--V`, and `version` alongside `--version` and `-V`.
 - **Platforms.** Prebuilt bundles for Linux x64/ARM64, macOS ARM64 and Windows
   x64/ARM64. No Intel macOS prebuilt for 0.3.0; build from source there.
 - **Validation.** 345 of 372 frozen historical cases match exactly on Linux

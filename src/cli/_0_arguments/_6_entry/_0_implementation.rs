@@ -6,7 +6,19 @@ pub fn run() -> (
 ) {
     use svm_replay_engine::shared::progress::{Phase, ProgressJob};
     let mut command = help::command();
-    let matches = command.get_matches_mut();
+    let mut argv: Vec<_> = std::env::args_os().collect();
+    if let [_, alias] = argv.as_mut_slice() {
+        if alias == "-version" {
+            *alias = "--version".into();
+        }
+    }
+    let matches = command
+        .try_get_matches_from_mut(argv)
+        .unwrap_or_else(|error| error.exit());
+    if matches.get_flag("version") || matches.subcommand_name() == Some("version") {
+        print!("{}", command.render_version());
+        std::process::exit(0);
+    }
     let args = public::parse(matches).unwrap_or_else(|e| e.format(&mut command).exit());
     let progress = args.progress.then(|| {
         ProgressJob::stderr(

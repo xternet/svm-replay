@@ -82,6 +82,7 @@ credit, [details](docs/providers.md#measured-cold-examples)); later runs use the
 <tr><td><code>svm-replay runtimes</code></td><td>—</td><td>List installed runtimes and coverage</td></tr>
 <tr><td><code>svm-replay completions SHELL</code></td><td>—</td><td>Generate shell completions</td></tr>
 <tr><td><code>svm-replay --help</code></td><td>—</td><td>Show all commands and options</td></tr>
+<tr><td><code>svm-replay --version</code></td><td><code>-v</code>, <code>-V</code>, <code>-version</code>, <code>--v</code>, <code>--V</code>, <code>version</code></td><td>Print the installed version</td></tr>
 </tbody>
 </table>
 

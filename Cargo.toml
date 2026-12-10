@@ -98,5 +98,9 @@ name = "help_cli"
 path = "tests/interfaces/cli/help.rs"
 
 [[test]]
+name = "version_cli"
+path = "tests/interfaces/cli/version.rs"
+
+[[test]]
 name = "product"
 path = "tests/interfaces/packaging/product.rs"

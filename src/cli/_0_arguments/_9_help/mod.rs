@@ -4,4 +4,6 @@ use super::*;
 
 mod _0_implementation;
 
-pub(super) use _0_implementation::{command, LIMITS, OUTPUT, PINNED, PROVIDER, REPLAY, WHAT_IF};
+pub(super) use _0_implementation::{
+    command, LIMITS, OUTPUT, PINNED, PROVIDER, REPLAY, VERSION_FORMS, WHAT_IF,
+};

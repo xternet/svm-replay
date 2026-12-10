@@ -138,9 +138,8 @@ pub(in super::super) fn execute(command: Command) -> Result<Value, Error> {
                 output,
             } => crate::bundle::install(&bundle, &Digest::new(bundle_sha256)?, &output),
         },
-        Command::Capabilities { runtime } | Command::Doctor { runtime } => {
-            public::inspect_runtime(runtime)
-        }
+        Command::Capabilities { runtime } => public::inspect_runtime(runtime),
+        Command::Doctor { runtime } => public::doctor(runtime),
         Command::Simulate {
             request,
             runtime,

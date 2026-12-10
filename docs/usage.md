@@ -4,6 +4,9 @@ Build: cargo build --release. Executable: target/release/svm-replay.
 Use --help for commands. This build does not automatically install workers.
 See [offline installation](installation.md) for pinned bundles and the local npm package.
 
+Run `svm-replay --version` to print the CLI version. In 0.3.0, `-v`, `-V`,
+`-version`, `--v`, `--V`, and the `version` subcommand print the same line.
+
 ## Signature workflow
 
 Run the installed bundle, not a bare source-built binary without workers:

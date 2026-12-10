@@ -74,13 +74,47 @@ pub(in super::super) fn parse(mut matches: clap::ArgMatches) -> Result<Args, cla
 }
 
 pub(in super::super) fn complete(shell: clap_complete::Shell) -> Result<Value, Error> {
-    clap_complete::generate(
-        shell,
-        &mut help::command(),
-        "svm-replay",
-        &mut std::io::stdout(),
-    );
+    use std::io::Write;
+    let mut buffer = Vec::new();
+    clap_complete::generate(shell, &mut help::command(), "svm-replay", &mut buffer);
+    let script =
+        String::from_utf8(buffer).map_err(|e| Error::new("COMPLETIONS_IO", e.to_string()))?;
+    std::io::stdout()
+        .write_all(legacy_version_completion(shell, &script).as_bytes())
+        .map_err(|e| Error::new("COMPLETIONS_IO", e.to_string()))?;
     Ok(json!({"outcome":"COMPLETED","schema":"svm-replay-completions/v1"}))
+}
+
+// Clap can describe the normal aliases, but not a single dash followed by a word.
+fn legacy_version_completion(shell: clap_complete::Shell, script: &str) -> String {
+    use clap_complete::Shell;
+    let marker = match shell {
+        Shell::Bash => return script.replacen(" --version ", " --version -version ", 1),
+        Shell::Fish => {
+            return format!(
+                "{script}\ncomplete -c svm-replay -n '__fish_svm_replay_needs_command' -o version -d 'Print the installed version'\n"
+            );
+        }
+        Shell::Elvish => "cand --version ",
+        Shell::PowerShell => "::new('--version',",
+        Shell::Zsh => "'--version[",
+        _ => return script.to_owned(),
+    };
+    let mut output = String::with_capacity(script.len());
+    for line in script.split_inclusive('\n') {
+        output.push_str(line);
+        if line.contains(marker) {
+            output.push_str(&line.replace("--version", "-version"));
+        }
+    }
+    output
+}
+
+pub(in super::super) fn doctor(runtime: RuntimeArgs) -> Result<Value, Error> {
+    let mut report = inspect_runtime(runtime)?;
+    report["version"] = json!(env!("CARGO_PKG_VERSION"));
+    report["versionCommands"] = json!(help::VERSION_FORMS.map(|form| format!("svm-replay {form}")));
+    Ok(report)
 }
 
 pub(in super::super) fn inspect_runtime(runtime: RuntimeArgs) -> Result<Value, Error> {

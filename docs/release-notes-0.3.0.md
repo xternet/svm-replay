@@ -2,6 +2,9 @@
 
 0.3.0 has not been published.
 
+The CLI prints `svm-replay 0.3.0` with `--version`, `-v`, `-V`, `-version`,
+`--v`, `--V`, or `svm-replay version`.
+
 SVM Replay now supports the Agave 4.4.1 reference and capture pair. Historical
 replay can use block-bound fee evidence on post-Alpenglow blocks without vote
 transactions. A result can match the recorded transaction even when the runtime
