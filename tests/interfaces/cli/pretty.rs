@@ -15,8 +15,8 @@ fn invoke(args: &[&str]) -> Output {
 #[test]
 fn pretty_stdout_preserves_json_and_failure_exit() {
     let tx = "1".repeat(64);
-    let compact = invoke(&["--tx", &tx]);
-    let pretty = invoke(&["--tx", &tx, "--pretty"]);
+    let compact = invoke(&["--tx", &tx, "--provider", "alchemy"]);
+    let pretty = invoke(&["--tx", &tx, "--provider", "alchemy", "--pretty"]);
     assert_eq!(compact.status.code(), pretty.status.code());
     let expected: Value = serde_json::from_slice(&compact.stdout).unwrap();
     let actual: Value = serde_json::from_slice(&pretty.stdout).unwrap();
@@ -38,6 +38,8 @@ fn pretty_saved_output_and_acknowledgement_are_indented() {
     let output = invoke(&[
         "--tx",
         &"1".repeat(64),
+        "--provider",
+        "alchemy",
         "--pretty",
         "--json",
         "--out",

@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {resolve} from "node:path";
 import {verifySlotStartCompletion} from "../dist/signature-output.js";
 import {signatureArgs} from "../dist/signature.js";
 
@@ -59,7 +60,7 @@ test("batch completion rejects a variant forked from a different starting state"
 test("same-Bank round trip uses its own selector and refuses other payload or override options",()=>{
     const roundTrip={path:"/round-trip.json"};
     assert.deepEqual(signatureArgs({slotStart:451500016,roundTrip},"out"),
-        ["--slot-start","451500016","--out","out","--round-trip","@/round-trip.json"]);
+        ["--slot-start","451500016","--out","out","--round-trip","@"+resolve(roundTrip.path)]);
     for(const input of [{slotStart:1,roundTrip,replace},{slotStart:1,roundTrip,batch:[replace]},
         {slotStart:1,roundTrip,overrides:[]},{tx:"1".repeat(64),roundTrip}])
         assert.throws(()=>signatureArgs(input,"out"),e=>e.code==="INVALID_REQUEST");
