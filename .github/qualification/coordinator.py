@@ -1,0 +1,99 @@
+"""Build only the frozen 0.3.0 coordinator. Worker bundles are packed off-runner."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests/interfaces/packaging/native-ci/scripts"))
+from native_host import require_binary_arch, require_glibc_version, require_native_host
+
+PAYLOAD = "66bb96cc1a226b197a750b2cfb311bac57dfb9bc"
+E5_RUN = "47921792679"
+FORMS = ("-v", "-V", "--version", "-version", "--v", "--V", "version")
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def read(*args):
+    return subprocess.check_output(args, cwd=ROOT, text=True, timeout=30).strip()
+
+
+def build(target):
+    host_os = {"linux": "linux", "darwin": "macos", "win32": "windows"}[sys.platform]
+    expected_os, arch = target.split("-", 1)
+    require(expected_os == host_os, "runner OS does not match the target")
+    require(os.environ["E5_SOURCE_RUN"] == E5_RUN, "unexpected worker provenance")
+    head = read("git", "rev-parse", "HEAD")
+    require(head == os.environ["GITHUB_SHA"] and read("git", "rev-parse", "HEAD^") == PAYLOAD,
+            "workflow must be a direct child of the exact approved product source")
+    changed = read("git", "diff", "--name-only", PAYLOAD, head).splitlines()
+    require(bool(changed) and all(f.startswith(".github/") or f == "examples/ci/workflow.yml"
+                                  for f in changed), "hosted candidate contains a product change")
+    lock_file = ROOT / "Cargo.lock"
+    lock_pin = sha(lock_file)
+    require(lock_pin == hashlib.sha256(
+        subprocess.check_output(["git", "show", f"{PAYLOAD}:Cargo.lock"], cwd=ROOT, timeout=30)
+    ).hexdigest(), "checkout Cargo.lock differs")
+
+    suffix = {"linux": "unknown-linux-gnu", "macos": "apple-darwin", "windows": "pc-windows-msvc"}[host_os]
+    tool = f"1.94.0-{arch}-{suffix}"
+    subprocess.run(["rustup", "toolchain", "install", tool, "--profile", "minimal"],
+                   cwd=ROOT, check=True, timeout=600)
+    info = read("rustc", f"+{tool}", "-vV")
+    host = require_native_host(info, sys.platform, platform.machine(), os.environ["RUNNER_ARCH"])
+    require(host == f"{arch}-{suffix}", "native toolchain does not match requested target")
+    if host_os == "linux":
+        require(os.confstr("CS_GNU_LIBC_VERSION") == "glibc 2.35", "native Linux requires Jammy")
+
+    with tempfile.TemporaryDirectory(prefix="svm-e6-", dir=os.environ["RUNNER_TEMP"]) as scratch:
+        base = ["cargo", f"+{tool}"]
+        env = dict(os.environ, CARGO_TARGET_DIR=scratch)
+        subprocess.run(base + ["fetch", "--locked", "--target", host], cwd=ROOT, env=env,
+                       check=True, timeout=900)
+        common = ["--offline", "--locked", "--release", "--jobs", "4", "-p", "svm-replay"]
+        subprocess.run(base + ["build"] + common + ["--bin", "svm-replay"],
+                       cwd=ROOT, env=env, check=True, timeout=900)
+        subprocess.run(base + ["test"] + common + ["--test", "version_cli", "--", "--test-threads=1"],
+                       cwd=ROOT, env=env, check=True, timeout=180)
+        name = "svm-replay.exe" if host_os == "windows" else "svm-replay"
+        binary = Path(scratch) / "release" / name
+        require_binary_arch(binary, host_os, arch)
+        glibc = require_glibc_version(read("readelf", "--version-info", str(binary))) if host_os == "linux" else None
+        for form in FORMS:
+            result = subprocess.run([binary, form], cwd=scratch, check=True, capture_output=True,
+                                    text=True, timeout=30)
+            require(result.stdout == "svm-replay 0.3.0\n" and not result.stderr,
+                    f"installed-version spelling failed: {form}")
+        require(sha(lock_file) == lock_pin, "build changed Cargo.lock")
+        out = ROOT / "coordinator-output"
+        out.mkdir()
+        shutil.copy2(binary, out / name)
+        (out / "coordinator.json").write_text(json.dumps({
+            "schema": "svm-replay-coordinator-ci/v1", "target": target,
+            "workflowCommit": head, "sourceCommit": PAYLOAD, "workerRun": int(E5_RUN),
+            "version": "0.3.0", "file": name, "sha256": sha(binary), "bytes": binary.stat().st_size,
+            "cargoLockSha256": lock_pin, "nativeCompilerHost": host, "requiredGlibcMax": glibc,
+            "versionForms": FORMS, "scope": "Native coordinator only; no worker build or bundle install",
+        }, indent=2) + "\n")
+        (out / "rust-version.txt").write_text(info + "\n")
+        (out / "SHA256SUMS").write_text("".join(
+            f"{sha(path)}  {path.name}\n" for path in sorted(out.iterdir())))
+
+
+if __name__ == "__main__":
+    (selected,) = sys.argv[1:]
+    build(selected)
