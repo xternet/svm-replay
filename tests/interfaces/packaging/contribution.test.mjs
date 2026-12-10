@@ -59,7 +59,7 @@ test("contributor templates point to checks and private security reporting", () 
 test("SDK PR checks cover Linux, macOS and Windows without private inputs", () => {
     const workflow = read(".github/workflows/ci.yml");
     assert.match(workflow, /portable-sdk:/);
-    assert.match(workflow, /os: \[ubuntu-24\.04, macos-14, windows-2022\]/);
+    assert.match(workflow, /os: \[ubuntu-24\.04, macos-15, windows-2022\]/);
     assert.match(workflow, /runs-on: \$\{\{ matrix\.os \}\}/);
     assert.match(workflow, /fail-fast: false/);
     const portable = workflow.split("  portable-sdk:")[1].split("  offline-checks:")[0];

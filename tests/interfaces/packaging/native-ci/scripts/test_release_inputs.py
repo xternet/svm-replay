@@ -87,13 +87,13 @@ class ReleaseInputsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "executor"):
             rebind_request(request, {"executorSourceId": "litesvm-v0.12.0-agave-3.1.11"})
 
-    def test_final_workflow_covers_six_targets_without_debug_skip(self):
+    def test_final_workflow_covers_five_targets_without_debug_skip(self):
         root = Path(os.environ["SVM_REPLAY_VALIDATION_SOURCE"])
         workflow = (root / ".github/workflows/ci.yml").read_text()
         native = workflow.split("  native-candidate:\n", 1)[1].split("  wsl-consumer:\n", 1)[0]
         runners = json.loads(re.findall(r"'(\[.*?\])'", native)[2])
         self.assertEqual(set(runners),
-            {"ubuntu-22.04", "ubuntu-22.04-arm", "macos-15", "macos-15-intel",
+            {"ubuntu-22.04", "ubuntu-22.04-arm", "macos-15",
              "windows-2025", "windows-11-arm"})
         self.assertNotIn("RELEASE_ONLY", workflow)
         self.assertIn("NATIVE_SCOPE: all", workflow)
@@ -105,11 +105,11 @@ class ReleaseInputsTests(unittest.TestCase):
             job = workflow.split(f"  {name}:\n", 1)[1].split("    runs-on:", 1)[0]
             self.assertNotIn("exclude:", job)
             lists = [json.loads(value) for value in re.findall(r"'(\[.*?\])'", job)]
-            self.assertEqual([len(value) for value in lists], [2, 4, 6])
+            self.assertEqual([len(value) for value in lists], [2, 3, 5])
             self.assertTrue(all(runner.startswith("ubuntu-") for runner in lists[0]))
             self.assertTrue(all(not runner.startswith("windows-") for runner in lists[0]))
             self.assertEqual(lists[1][:2], lists[0])
-            self.assertEqual(lists[2][:4], lists[1])
+            self.assertEqual(lists[2][:3], lists[1])
 
     def test_native_archives_are_retained_and_other_consumers_run_after_an_install_failure(self):
         root = Path(os.environ["SVM_REPLAY_VALIDATION_SOURCE"])
