@@ -1,31 +1,26 @@
 # SVM Replay
 
-Replay Solana transactions, test changes, and fork historical state.
-
-## Quick start
-
-Replay a recorded transaction without an API key on 0.3.0:
-
-```sh
-svm-replay --tx 3Ln4y14oMyj1npQJ7yrvwB4WYjg5mAGTho4uU7KSvBE1zKRCtwaMN4299Ew6AdScE5YozgM2noNgUyhcfTEAw5be
-```
-
-The built-in `txlab` provider uses `api.txlab.co` by default when no provider or
-Alchemy key is configured. To use your own archive-enabled Alchemy key instead,
-see [provider setup](docs/providers.md#native-provider-configuration).
-
 [![crates.io](https://img.shields.io/crates/v/svm-replay.svg)](https://crates.io/crates/svm-replay)
 [![npm](https://img.shields.io/npm/v/%40xternet%2Fsvm-replay.svg)](https://www.npmjs.com/package/@xternet/svm-replay)
 [![GitHub release](https://img.shields.io/github/v/release/xternet/svm-replay)](https://github.com/xternet/svm-replay/releases/latest)
 [![CI](https://github.com/xternet/svm-replay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xternet/svm-replay/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+Replay Solana transactions, test changes, and fork historical state.
+
+![#debugging](https://img.shields.io/badge/%23debugging-0F766E?style=flat-square) ![#simulation](https://img.shields.io/badge/%23simulation-0F766E?style=flat-square) ![#security-research](https://img.shields.io/badge/%23security--research-0F766E?style=flat-square) ![#backtesting](https://img.shields.io/badge/%23backtesting-0F766E?style=flat-square) ![#historical-testing](https://img.shields.io/badge/%23historical--testing-0F766E?style=flat-square)
+
+## Quick start
+
+New in 0.3.0: replay any transaction without an API key.
+
+```sh
+svm-replay --tx 3Ln4y14oMyj1npQJ7yrvwB4WYjg5mAGTho4uU7KSvBE1zKRCtwaMN4299Ew6AdScE5YozgM2noNgUyhcfTEAw5be
+```
+
 ## Install 0.3.0
 
-0.3.0 has not been published. Use these commands once the versioned assets are
-available. For the current release, see [0.2.0 installation](docs/installation.md).
-
-Linux / macOS on Apple Silicon / WSL2:
+Linux / macOS (Apple Silicon) / WSL2:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.sh | sh
@@ -42,34 +37,23 @@ svm-replay demo
 ```
 
 The native installer and offline demo require neither a compiler nor an API key.
-For SDKs, use `npm install @xternet/svm-replay@0.3.0` or
-`cargo add svm-replay-engine@0.3.0` with a matching native bundle.
+Intel macOS builds from source. [Installation](docs/installation.md).
 
-## What’s new in 0.3.0
+<sub>SDKs: <code>npm install @xternet/svm-replay@0.3.0</code> · <code>cargo add svm-replay-engine@0.3.0</code> with a matching native bundle.</sub>
 
-- Runtime selection is automatic. Pinned workers include `v4-0`, `v4-1`, `v4-2`
-  and `v4-4`. If no reviewed worker fits, the nearest compatible worker is
-  labelled **Unreviewed runtime**. The original transaction is verified separately.
-- Simulate a new payload before a produced slot’s first transaction with
-  `--slot-start SLOT --replace @payload.json` or the TypeScript SDK’s
-  `Replay.replay({ slotStart, replace })`. This is a what-if simulation.
-  Historical Block-start replay is not included in 0.3.0.
-- Recent-slot fee reconstruction now uses block-bound evidence for post-Alpenglow
-  blocks without vote transactions, when that evidence is available.
+## Setup
 
-## Validation and platforms
+1. Install the `svm-replay` command and its native bundle: [installation guide](docs/installation.md).
+2. Your own transactions work without a key through the built-in `txlab` provider
+   (`api.txlab.co`). To use your own Alchemy key with
+   [Account Archive access](docs/providers.md) instead, put it in a `.env` file where you run it (keep it private):
 
-The frozen Linux x64 corpus matched **345 of 372** historical cases exactly.
-Separate build, install and offline smoke checks passed on Linux x64/ARM64,
-macOS ARM64 and Windows x64/ARM64. Those checks did not rerun the corpus or test
-published 0.3.0 binaries. There is no Intel macOS prebuilt for 0.3.0. Build the
-coordinator and matching workers from source on Intel macOS. [Validation](docs/validation.md#030-candidate)
+   ```dotenv
+   API_ALCHEMY="your-key"
+   ```
 
-## What can’t be replayed
-
-Exact replay stops when a durable-nonce transaction lacks the historical nonce
-or fee inputs it needs, a required account is missing from the archive, or the
-slot is below the provider’s history floor. It does not substitute current state.
+With your own key, a transaction's first replay downloads its history (measured $0.00015–$0.019 of Alchemy
+credit, [details](docs/providers.md#measured-cold-examples)); later runs use the cache.
 
 ## Commands
 
@@ -92,6 +76,7 @@ slot is below the provider’s history floor. It does not substitute current sta
 <tr><td><code>--state-overrides @state.json</code></td><td>Modify starting account/program state</td></tr>
 <tr><td rowspan="2" valign="top"><code>svm-replay fork --after &lt;SIGNATURE|SLOT&gt;</code></td><td>—</td><td>Serve a frozen historical RPC fork</td></tr>
 <tr><td><code>--port 8999</code></td><td>Set HTTP port; WebSocket uses the next port</td></tr>
+<tr><td><code>svm-replay --slot-start SLOT --replace @payload.json</code></td><td>—</td><td>New in 0.3.0: simulate a payload before a slot's first transaction (what-if)</td></tr>
 <tr><td><code>svm-replay demo</code></td><td>—</td><td>Run the offline example; no key needed</td></tr>
 <tr><td><code>svm-replay doctor</code></td><td>—</td><td>Verify the installation</td></tr>
 <tr><td><code>svm-replay runtimes</code></td><td>—</td><td>List installed runtimes and coverage</td></tr>

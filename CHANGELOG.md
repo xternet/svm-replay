@@ -2,17 +2,27 @@
 
 ## 0.3.0 — Unreleased
 
-- Add Agave 4.4.1 reference and capture support and block-bound fee evidence
-  for post-Alpenglow blocks without vote-transaction fee witnesses.
-- Report runtime review separately from original-execution verification.
+What's new:
+
+- **No API key needed.** `svm-replay --tx SIGNATURE` works out of the box through
+  the built-in `txlab` provider (`api.txlab.co`). Your own Alchemy key still
+  works with `--provider alchemy --key env:API_ALCHEMY` or a config file.
+- **What-if at slot start.** `svm-replay --slot-start SLOT --replace @payload.json`
+  (TypeScript: `Replay.replay({ slotStart, replace })`) simulates a payload
+  before a produced slot's first transaction. Historical block-start replay is
+  not part of this release.
+- **Automatic runtime selection.** Pinned workers now include `v4-0`, `v4-1`,
+  `v4-2` and `v4-4` (Agave 4.4.1 reference and capture support). If no reviewed
+  worker fits, the nearest compatible one runs and is labelled
+  **Unreviewed runtime**; the original execution is verified separately.
   Missing exact historical data still prevents an exact replay.
-- Add a default keyless TxLab history route, explicit provider overrides, and
-  one-shot synthetic execution before a produced slot's first transaction.
-  Historical block-start replay is not part of this release.
-- Verify 345 of 372 frozen historical cases exactly on Linux x86_64.
-  The five hosted native targets passed a separate build, install and
+- **Recent-slot fees.** Fee reconstruction uses block-bound evidence for
+  post-Alpenglow blocks without vote-transaction fee witnesses.
+- **Platforms.** Prebuilt bundles for Linux x64/ARM64, macOS ARM64 and Windows
+  x64/ARM64. No Intel macOS prebuilt for 0.3.0; build from source there.
+- **Validation.** 345 of 372 frozen historical cases match exactly on Linux
+  x86_64. The five hosted native targets passed a separate build, install and
   single-case offline smoke.
-  No Intel macOS prebuilt is planned for 0.3.0.
   See [validation](docs/validation.md#030-candidate) and the
   [release notes](docs/release-notes-0.3.0.md).
 
