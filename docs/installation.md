@@ -1,20 +1,19 @@
 # Local installation
 
-For the published 0.2.0 release, select a native bundle from the
-[GitHub release](https://github.com/xternet/svm-replay/releases/tag/v0.2.0)
+For 0.3.0, select a native bundle from the
+[GitHub release](https://github.com/xternet/svm-replay/releases/tag/v0.3.0)
 matching your OS and architecture; [qualification status](validation.md) is separate
 from implementation support. Worker binaries are reviewed/pinned separately from the coordinator.
-See the [0.3.0 installation scope](../README.md#install-030) for the next release.
 Use the installer and native archive from the same version.
 Rust callers can use the published crates or workspace path dependencies. Owned packages
 include the Apache-2.0 license and project notice.
 
 ## One-command native installation
 
-For 0.2.0 on Linux/macOS:
+On Linux and macOS (Apple Silicon):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.2.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 svm-replay --version
 svm-replay demo
@@ -23,13 +22,13 @@ svm-replay demo
 Windows, in PowerShell:
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/xternet/svm-replay/v0.2.0/install.ps1).Content))
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.ps1).Content))
 $env:PATH = "$env:LOCALAPPDATA\svm-replay\bin;$env:PATH"
 svm-replay --version
 svm-replay demo
 ```
 
-These URLs are pinned to 0.2.0. No Node.js or Rust compiler is required.
+These URLs are pinned to 0.3.0. No Node.js or Rust compiler is required.
 Check that `svm-replay --version` reports the version you installed. Starting in
 0.3.0, you can also use `-v`, `-V`, `-version`, `--v`, `--V`, or `svm-replay version`.
 The scripts need `tar`; Unix also needs `curl` and `sha256sum` or `shasum`.
@@ -45,8 +44,8 @@ For review before execution, download `install.sh`/`install.ps1` and the matchin
 run from that checkout without any network calls:
 
 ```sh
-sh ./install.sh --archive ./svm-replay-0.2.0-linux-x86_64.tar.gz --sha256 "$ARCHIVE_SHA256" \
-  --prefix "$HOME/.local/share/svm-replay/installations/0.2.0" --bin-dir "$HOME/.local/bin"
+sh ./install.sh --archive ./svm-replay-0.3.0-linux-x86_64.tar.gz --sha256 "$ARCHIVE_SHA256" \
+  --prefix "$HOME/.local/share/svm-replay/installations/0.3.0" --bin-dir "$HOME/.local/bin"
 ```
 
 The PowerShell equivalent accepts `-Archive`, `-Sha256`, `-Prefix` and `-BinDir`.
@@ -88,8 +87,8 @@ Choose one path:
 - **Use JavaScript/TypeScript:** install the SDK as well; it calls the same native CLI.
 - **Build from source:** Cargo builds the coordinator, not the patched runtime workers.
 
-Staged native archives include `runtime-sources/` (fourteen reference/capture builds, locks,
-build/check script, patch records and dependency notices). Use that packet to
+Native archives include `runtime-sources/` with build inputs for the legacy
+reference and capture workers and the v4-4 pair. Use those inputs to
 rebuild workers; a catalog alone is not their source code. Rebuilt worker identities
 need qualification before being used as a reviewed release.
 
@@ -100,8 +99,8 @@ to both manual and guided installation.
 
 - Linux x86_64/ARM64: GNU libc >= 2.35 and system SQLite. Alpine/musl and older
   glibc builds are not qualified. WSL2 uses the Linux bundle, not the Windows one.
-- macOS Intel/Apple Silicon: native bundles use system libraries. Qualification
-  targets macOS 15; older versions are not claimed as tested.
+- macOS Apple Silicon: native bundles use system libraries. The coordinator was
+  tested on macOS 15. Intel Mac users build the coordinator and matching workers from source.
 - Windows x64/ARM64: install the matching current
   [Microsoft Visual C++ v14 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
   SQLite is compiled into the coordinator. Preserve the normal `SystemRoot`
@@ -117,7 +116,7 @@ The SDK needs Node 22+ and the same native bundle. Windows executables end in
 `.exe`; use Windows paths and PowerShell quoting instead of the shell examples
 below. No emulation, nearest-runtime substitution or automatic worker download.
 
-The native candidates are not developer-signed or notarized. OS download
+The native archives are not developer-signed or notarized. OS download
 protections may request approval; verify the release source and trusted checksums
 before allowing execution. Do not disable system-wide protections to install them.
 

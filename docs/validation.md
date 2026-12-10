@@ -1,9 +1,9 @@
 # Validation and release status
 
-## 0.3.0 candidate
+## 0.3.0
 
-**Unreleased.** The current public install remains 0.2.0. These measurements
-qualify specific work on frozen source `20887b0`, not published 0.3.0 binaries.
+The corpus below was measured on frozen source `20887b0`. Release archive
+checks are separate. See the [0.3.0 archives](https://github.com/xternet/svm-replay/releases/tag/v0.3.0).
 
 ### Frozen Linux x86_64 corpus
 
@@ -21,7 +21,7 @@ Runtime review is tracked separately from original-execution verification.
 Experimental historical block-start comparison is outside 0.3.0 and adds
 nothing to this total.
 
-### Public native build and offline smoke
+### Frozen worker qualification and release archive checks
 
 The [five-target qualification run](https://github.com/xternet/svm-replay/actions/runs/47921792679)
 uses workflow commit `fdec406` over frozen product source `20887b0`.
@@ -31,14 +31,20 @@ one pinned Jupiter replay at slot 478172519, transaction 15. All five targets ma
 expected output: 6,000 lamports, 81,465 execution CU, 33 complete trace events,
 and matching original and control replays with no current-state fallback. A smoke is not a full historical test or a Windows session test.
 
-| Target | Runner | Frozen candidate evidence |
-| --- | --- | --- |
-| Linux x86_64 | `ubuntu-22.04` | Build and offline smoke passed |
-| Linux ARM64 | `ubuntu-22.04-arm` | Build and offline smoke passed |
-| macOS ARM64 | `macos-15` | Build and offline smoke passed |
-| Windows x64 | `windows-2025` | Build and offline smoke passed |
-| Windows ARM64 | `windows-11-arm` | Build and offline smoke passed |
-| macOS Intel | Not scheduled | No 0.3.0 prebuilt. Build the coordinator and matching workers from source. |
+The [0.3.0 coordinator builds](https://github.com/xternet/svm-replay/actions/runs/48544265139)
+passed on all five native targets. The release archives pair those coordinators
+with the exact workers from the earlier qualification run.
+
+| Target | Runner | Frozen worker qualification | Final 0.3.0 archive |
+| --- | --- | --- | --- |
+| Linux x86_64 | `ubuntu-22.04` | Build and offline smoke passed | Native Jammy installation and both offline replays passed |
+| Linux ARM64 | `ubuntu-22.04-arm` | Build and offline smoke passed | ARM64 Jammy installation and both offline replays passed under QEMU |
+| macOS ARM64 | `macos-15` | Build and offline smoke passed | Native coordinator passed, final archive rehashed but not installed |
+| Windows x64 | `windows-2025` | Build and offline smoke passed | Native coordinator passed, final archive rehashed but not installed |
+| Windows ARM64 | `windows-11-arm` | Build and offline smoke passed | Native coordinator passed, final archive rehashed but not installed |
+
+There is no Intel Mac prebuilt for 0.3.0. Build the coordinator and matching
+workers from source on Intel Mac.
 
 Linux bundles retain the Ubuntu 22.04/glibc 2.35 baseline. Stateful historical
 forks and SDK sessions need Unix command sockets. On Windows use WSL2 with
@@ -97,8 +103,7 @@ limits, and the difference between qualification and publication.
   and dependency pins plus `Cargo.lock`, TypeScript package and lock, npm
   installer/defaults, shell and PowerShell bootstraps and helpers, README and
   installation/runtime/limitation docs. Keep versioned prior evidence and
-  0.2.0 fixture links intact. Point normal installation docs at 0.3.0 only after
-  its real entry points are published and verified.
+  0.2.0 fixture links intact. Verify the versioned entry points after publication.
 - Require explicit approval for each public push/tag, package or release
   publication, and deployment/restart. Publish protocol/store before engine,
   then CLI. Independently download the GitHub assets and source archive and

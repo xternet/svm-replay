@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — Unreleased
+## 0.3.0 — 2026-12-10
 
 What's new:
 
@@ -22,9 +22,9 @@ What's new:
 - **Platforms.** Prebuilt bundles for Linux x64/ARM64, macOS ARM64 and Windows
   x64/ARM64. No Intel macOS prebuilt for 0.3.0; build from source there.
 - **Validation.** 345 of 372 frozen historical cases match exactly on Linux
-  x86_64. The five hosted native targets passed a separate build, install and
-  single-case offline smoke.
-  See [validation](docs/validation.md#030-candidate) and the
+  x86_64. All five 0.3.0 coordinators passed native build and version checks.
+  The final Linux bundles passed installation and offline smoke.
+  See [validation](docs/validation.md#030) and the
   [release notes](docs/release-notes-0.3.0.md).
 
 ## 0.2.0

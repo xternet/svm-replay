@@ -12,7 +12,7 @@ Replay Solana transactions, test changes, and fork historical state.
 
 ## Quick start
 
-New in 0.3.0: replay any transaction without an API key.
+New in 0.3.0: replay historical transactions without an API key.
 
 ```sh
 svm-replay --tx 3HgM2g6aYYV9yTSjd59qoNnK9bpq5x3DkGugzYeL5P5Rttu8mcpSGgJzwm4oiMhDA14N1bDcaTPQwMgZJ98Lp2RB

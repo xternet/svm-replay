@@ -1,15 +1,15 @@
 # Release links
 
-These placeholders remain unset until release and competition publication are approved.
+Competition links remain unset until submission publication is approved.
 
 | Destination | URL |
 | --- | --- |
 | Repository | `{{REPO_URL}}` |
-| Release | `{{RELEASE_URL}}` |
+| Release | [SVM Replay 0.3.0](https://github.com/xternet/svm-replay/releases/tag/v0.3.0) |
 | App | `{{APP_URL}}` |
 | Submission | `{{SUBMISSION_URL}}` |
 | Demo video | `{{VIDEO_URL}}` |
 | X post | `{{TWEET_URL}}` |
 
-The [published 0.2.0 assets](https://github.com/xternet/svm-replay/releases/tag/v0.2.0)
-are the current installation baseline. See the [0.3.0 qualification record](validation.md#030-candidate).
+See the [0.3.0 qualification record](validation.md#030) or the
+[prior 0.2.0 release](https://github.com/xternet/svm-replay/releases/tag/v0.2.0).
