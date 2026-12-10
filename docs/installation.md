@@ -1,15 +1,17 @@
 # Local installation
 
-For version 0.2.0, select a native bundle from the
+For the published 0.2.0 release, select a native bundle from the
 [GitHub release](https://github.com/xternet/svm-replay/releases/tag/v0.2.0)
 matching your OS and architecture; [qualification status](validation.md) is separate
 from implementation support. Worker binaries are reviewed/pinned separately from the coordinator.
+See the [0.3.0 installation scope](../README.md#install-030) for the next release.
+Use the installer and native archive from the same version.
 Rust callers can use the published crates or workspace path dependencies. Owned packages
 include the Apache-2.0 license and project notice.
 
 ## One-command native installation
 
-After version 0.2.0 is published, Linux/macOS:
+For 0.2.0 on Linux/macOS:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.2.0/install.sh | sh
@@ -25,8 +27,8 @@ $env:PATH = "$env:LOCALAPPDATA\svm-replay\bin;$env:PATH"
 svm-replay demo
 ```
 
-These version-pinned URLs are not live until publication. No Node.js or Rust compiler
-is required. The scripts need `tar`; Unix also needs `curl` and `sha256sum` or `shasum`.
+These URLs are pinned to 0.2.0. No Node.js or Rust compiler is required.
+The scripts need `tar`; Unix also needs `curl` and `sha256sum` or `shasum`.
 They select the native OS/CPU archive, verify it against the release's `SHA256SUMS`,
 reject unsafe archive entries, and delegate bundle/worker verification to the native CLI.
 Source and license notices are preserved. Existing destinations or commands are refused.
