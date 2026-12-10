@@ -29,6 +29,20 @@ test("online Linux installer admits the qualified GNU libc 2.35 floor",unix,()=>
     }
 });
 
+test("macOS platform fixtures select Apple Silicon and explain the x86_64 refusal",unix,()=>{
+    const helper=join(root,"src/installer/_0_unix/_0_archive.sh");
+    const probe=machine=>spawnSync("sh",["-c",'. "$1"; native_platform Darwin "$2"',"sh",helper,machine],{encoding:"utf8"});
+    for (const machine of ["arm64","aarch64"]) {
+        const result=probe(machine);
+        assert.equal(result.status,0,result.stderr);
+        assert.equal(result.stdout.trim(),"macos-aarch64");
+    }
+    const intel=probe("x86_64");
+    assert.equal(intel.status,1);
+    assert.equal(intel.stdout,"");
+    assert.match(intel.stderr,/Intel: build from source; Apple Silicon: use an arm64 shell/);
+});
+
 test("native installer help needs no compiler or package manager",unix,t=>{
     const f=fixture(t),r=run(f,["--help"]);
     assert.equal(r.status,0,r.stderr);

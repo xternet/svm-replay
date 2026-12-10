@@ -39,7 +39,7 @@ trap 'exit 143' TERM
 if [ -n "$archive" ]; then
     cp -- "$archive" "$work/archive.tar.gz"
 else
-    platform=$(native_platform)
+    platform=$(native_platform "$(uname -s)" "$(uname -m)")
     file=svm-replay-0.3.0-$platform.tar.gz
     base=https://github.com/xternet/svm-replay/releases/download/v0.3.0
     download "$base/SHA256SUMS" "$work/SHA256SUMS"

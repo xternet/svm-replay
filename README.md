@@ -25,7 +25,7 @@ see [provider setup](docs/providers.md#native-provider-configuration).
 0.3.0 has not been published. Use these commands once the versioned assets are
 available. For the current release, see [0.2.0 installation](docs/installation.md).
 
-Linux / macOS / WSL2:
+Linux / macOS on Apple Silicon / WSL2:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/xternet/svm-replay/v0.3.0/install.sh | sh

@@ -16,13 +16,15 @@ require_linux_glibc() {
     } {exit 1}' || fail 'GNU libc >= 2.35 required'
 }
 native_platform() {
-    case "$(uname -m)" in x86_64|amd64) cpu=x86_64;; arm64|aarch64) cpu=aarch64;; *) fail 'unsupported CPU';; esac
-    case "$(uname -s)" in
+    case "$2" in x86_64|amd64) cpu=x86_64;; arm64|aarch64) cpu=aarch64;; *) fail 'unsupported CPU';; esac
+    case "$1" in
         Linux)
             libc=$(getconf GNU_LIBC_VERSION) || fail 'GNU libc >= 2.35 required'
             require_linux_glibc "$libc"
             printf 'linux-%s\n' "$cpu" ;;
-        Darwin) printf 'macos-%s\n' "$cpu" ;;
+        Darwin)
+            [ "$cpu" = aarch64 ] || fail 'no macOS x86_64 prebuilt (Intel: build from source; Apple Silicon: use an arm64 shell)'
+            printf 'macos-aarch64\n' ;;
         *) fail 'unsupported OS (use the PowerShell installer on Windows)' ;;
     esac
 }
