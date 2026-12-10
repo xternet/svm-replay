@@ -1,3 +1,14 @@
+# Keep successful checks quiet without losing typed failure diagnostics.
+check_bundle() {
+    diagnostic=$1
+    shift
+    if "$@" > "$work/doctor.json"; then
+        return 0
+    fi
+    cat "$work/doctor.json" >&2
+    fail "$diagnostic"
+}
+
 # Native code owns bundle validation and installation, including every worker pin.
 install_bundle() {
     bundle=$work/payload/bundle
@@ -6,7 +17,8 @@ install_bundle() {
     [ -f "$bundle/bundle.json" ] || fail 'missing bundle manifest'
     version=$("$binary" --version) && [ "$version" = 'svm-replay 0.3.0' ] || fail 'native CLI version mismatch: expected svm-replay 0.3.0'
     bundle_pin=$(sha256 "$bundle/bundle.json")
-    "$binary" doctor --bundle "$bundle/bundle.json" --bundle-sha256 "$bundle_pin" || fail 'bundle verification failed'
+    check_bundle 'bundle verification failed' "$binary" doctor --json \
+        --bundle "$bundle/bundle.json" --bundle-sha256 "$bundle_pin"
     mkdir -p -- "$(dirname -- "$prefix")"
     "$binary" bundle install --bundle "$bundle/bundle.json" --bundle-sha256 "$bundle_pin" --output "$prefix" || fail "native installation failed; inspect partial directory: $prefix"
     for item in runtime-sources coordinator-license-additions LICENSE NOTICE; do
@@ -14,7 +26,8 @@ install_bundle() {
             cp -R -- "$work/payload/$item" "$prefix/$item" || fail "cannot preserve $item; installation not activated"
         fi
     done
-    "$prefix/bin/svm-replay" doctor || fail 'installed bundle verification failed; installation not activated'
+    check_bundle 'installed bundle verification failed; installation not activated' \
+        "$prefix/bin/svm-replay" doctor --json
     mkdir -p -- "$bin_dir"
     quoted=$(printf '%s' "$prefix/bin/svm-replay" | sed "s/'/'\\\\''/g")
     (set -C; printf '#!/bin/sh\nexec '\''%s'\'' "$@"\n' "$quoted" > "$bin_dir/svm-replay") || fail 'launcher already exists or cannot be created'

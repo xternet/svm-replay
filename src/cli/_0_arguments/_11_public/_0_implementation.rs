@@ -126,6 +126,6 @@ pub(in super::super) fn inspect_runtime(runtime: RuntimeArgs) -> Result<Value, E
         json!({"outcome":"COMPLETED","schema":"svm-replay-capabilities/v1",
         "workers":installed.manifest.workers,"runtimes":runtimes,"platform":installed.manifest.platform,
         "captureWorkers":installed.manifest.capture_workers,"preparedReplay":true,
-        "sourceReconstruction":true,"releaseQualified":false}),
+        "sourceReconstruction":true,"releaseQualification":"not_checked"}),
     )
 }

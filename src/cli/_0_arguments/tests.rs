@@ -70,3 +70,16 @@ fn progress_flag_is_opt_in_and_global() {
         assert!(Args::try_parse_from(argv).unwrap().progress);
     }
 }
+
+#[test]
+fn temporary_txlab_outage_is_distinct_from_missing_history() {
+    let temporary = Error::new("SOURCE_UNAVAILABLE", "service temporarily unavailable")
+        .with_details(json!({"httpStatus":503,"reason":"API_UNAVAILABLE","retryAfterSeconds":5}));
+    let release = super::error_receipt(temporary);
+    assert_eq!(release["outcome"], "ERROR");
+    assert_eq!(release["error"]["code"], "SOURCE_UNAVAILABLE");
+    assert_eq!(release["error"]["details"]["retryAfterSeconds"], 5);
+    let absent =
+        Error::new("SOURCE_UNAVAILABLE", "history missing").with_details(json!({"httpStatus":404}));
+    assert_eq!(super::error_receipt(absent)["outcome"], "UNSUPPORTED");
+}

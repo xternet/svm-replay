@@ -29,6 +29,8 @@ svm-replay demo
 ```
 
 These URLs are pinned to 0.3.0. No Node.js or Rust compiler is required.
+`doctor` and `runtimes` check the local runtime catalog and workers. A completed
+report is not a platform qualification. Consult the release's [validation](validation.md).
 Check that `svm-replay --version` reports the version you installed. Starting in
 0.3.0, you can also use `-v`, `-V`, `-version`, `--v`, `--V`, or `svm-replay version`.
 The scripts need `tar`; Unix also needs `curl` and `sha256sum` or `shasum`.

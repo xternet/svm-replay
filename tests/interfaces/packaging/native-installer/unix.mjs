@@ -138,6 +138,8 @@ test("a real release installs, verifies all workers and executes its offline dem
     f.prefix=join(f.directory,"native 'quoted' installation");
     const result=run(f,["--archive",path,"--sha256",pin]);
     assert.equal(result.error,undefined);assert.equal(result.status,0,result.stderr+result.stdout);
+    assert.match(result.stdout,/Installed SVM Replay 0\.3\.0:/);
+    assert.doesNotMatch(result.stdout,/svm-replay-capabilities\/v1/);
     assert.deepEqual(readdirSync(f.temp),[]);
     const launcher=join(f.bin,"svm-replay");
     const version=spawnSync(launcher,["--version"],{encoding:"utf8",timeout:30000});
